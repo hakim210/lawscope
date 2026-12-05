@@ -47,10 +47,12 @@ def main(key: str) -> None:
     spec = MODELS[key]
     st = SentenceTransformer(spec.hf_id, device="cpu")
     pool = st[1]
-    pooling = "cls" if getattr(pool, "pooling_mode_cls_token", False) else (
-        "mean" if getattr(pool, "pooling_mode_mean_tokens", False) else None)
+    cfg = getattr(pool, "get_config_dict", lambda: {})()
+    mode = cfg.get("pooling_mode")  # sentence-transformers 6.x
+    if mode is None:  # 이전 버전 형식
+        mode = "cls" if cfg.get("pooling_mode_cls_token") else ("mean" if cfg.get("pooling_mode_mean_tokens") else None)
+    pooling = {"cls": "cls", "mean": "mean"}.get(mode)
     if pooling is None:
-        cfg = getattr(pool, "get_config_dict", lambda: {})()
         raise SystemExit(f"지원하지 않는 풀링 설정: {cfg}")
     hf = st[0].auto_model.eval()
     tokenizer = st[0].tokenizer

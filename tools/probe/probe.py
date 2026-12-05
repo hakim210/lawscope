@@ -185,6 +185,9 @@ class _Handler(BaseHTTPRequestHandler):
 
 def check_browser() -> None:
     log("[5] 로컬 웹페이지")
+    if os.environ.get("LAWSCOPE_PROBE_NO_BROWSER") == "1":
+        log("    건너뜀(LAWSCOPE_PROBE_NO_BROWSER=1)")
+        return
     try:
         srv = HTTPServer(("127.0.0.1", 0), _Handler)
     except Exception as e:

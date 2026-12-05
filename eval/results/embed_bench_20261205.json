@@ -1,0 +1,2392 @@
+{
+  "date": "2026-12-05T15:06:10",
+  "n_docs": 4768,
+  "total_chars": 3051599,
+  "gpu": "NVIDIA GeForce RTX 5070 Ti",
+  "models": {
+    "snowflake-ko": {
+      "hf_id": "dragonkue/snowflake-arctic-embed-l-v2.0-ko",
+      "dim": 1024,
+      "load_s": 62.9,
+      "index_s": 62.7,
+      "chunks": 8026,
+      "db_mb": 63.0,
+      "query_s_gpu_mean": 0.038,
+      "cpu_query_encode_s": 0.052,
+      "cpu_doc_encode_per_s": 2.7,
+      "queries": {
+        "여성 비례대표후보 순번": [
+          {
+            "bill_no": "2003711",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 94.6,
+            "bm25_rank": 4,
+            "vec_rank": 5,
+            "topical_by_name": true,
+            "evidence": "현행법은 여성의 정치 진출을 촉진하기 위하여 각 정당으로 하여금 비례대표국회의원후보자 추천에 여성을 50% 할당하여야 한다고 규정하고 있으나, 이를 위반했을 때 제재 조항이 없어 각 정당이 적극적으로 여성후보자를 추천하도록 유도해 내지 못하고 있는 실정임."
+          },
+          {
+            "bill_no": "2117155",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 93.0,
+            "bm25_rank": 1,
+            "vec_rank": 11,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2005490",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 89.2,
+            "bm25_rank": 11,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2023016",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 89.1,
+            "bm25_rank": 9,
+            "vec_rank": 8,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2007707",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 87.8,
+            "bm25_rank": 19,
+            "vec_rank": 2,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2119107",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 86.4,
+            "bm25_rank": 2,
+            "vec_rank": 22,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2119948",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 84.1,
+            "bm25_rank": 13,
+            "vec_rank": 12,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2005634",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 83.0,
+            "bm25_rank": 14,
+            "vec_rank": 13,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2020569",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 82.5,
+            "bm25_rank": 6,
+            "vec_rank": 24,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2018350",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 81.3,
+            "bm25_rank": 15,
+            "vec_rank": 15,
+            "topical_by_name": true
+          }
+        ],
+        "비례대표 의석 배분 방식 변경": [
+          {
+            "bill_no": "2119588",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 100.0,
+            "bm25_rank": 1,
+            "vec_rank": 1,
+            "topical_by_name": true,
+            "evidence": "그러나 현행 준연동형 비례대표제는 의석배분방식이 매우 복잡하게 설계되어 있어 국민이 제도를 이해하기 어렵다는 문제가 있음."
+          },
+          {
+            "bill_no": "2216847",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 94.6,
+            "bm25_rank": 6,
+            "vec_rank": 3,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2010785",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 91.0,
+            "bm25_rank": 2,
+            "vec_rank": 13,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2123185",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 90.0,
+            "bm25_rank": 4,
+            "vec_rank": 12,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2119375",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 88.5,
+            "bm25_rank": 3,
+            "vec_rank": 16,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2200582",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 87.1,
+            "bm25_rank": 16,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2119584",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 84.8,
+            "bm25_rank": 19,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2216301",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 81.9,
+            "bm25_rank": 29,
+            "vec_rank": 4,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2002832",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 81.1,
+            "bm25_rank": 20,
+            "vec_rank": 11,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2124037",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 79.9,
+            "bm25_rank": 10,
+            "vec_rank": 24,
+            "topical_by_name": true
+          }
+        ],
+        "선거운동": [
+          {
+            "bill_no": "2024569",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 93.2,
+            "bm25_rank": 4,
+            "vec_rank": 7,
+            "topical_by_name": true,
+            "evidence": "현행법의 개정에 따라 18세 이상의 국민은 선거권을 가지게 되고 선거운동도 할 수 있도록 되었음."
+          },
+          {
+            "bill_no": "2010113",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 90.4,
+            "bm25_rank": 14,
+            "vec_rank": 2,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2117604",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 83.0,
+            "bm25_rank": 23,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2022527",
+            "name": "공공단체등 위탁선거에 관한 법률 일부개정법률안",
+            "relevance": 82.7,
+            "bm25_rank": 29,
+            "vec_rank": 3,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2102605",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 81.5,
+            "bm25_rank": 12,
+            "vec_rank": 18,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2002315",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 80.8,
+            "bm25_rank": 22,
+            "vec_rank": 10,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2217573",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 80.4,
+            "bm25_rank": 13,
+            "vec_rank": 19,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2016843",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 79.5,
+            "bm25_rank": 8,
+            "vec_rank": 28,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2005307",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 79.0,
+            "bm25_rank": 7,
+            "vec_rank": 31,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2107946",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 78.9,
+            "bm25_rank": 28,
+            "vec_rank": 9,
+            "topical_by_name": true
+          }
+        ],
+        "선거관리위원회 위원장의 자격과 임기": [
+          {
+            "bill_no": "2203944",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 99.2,
+            "bm25_rank": 2,
+            "vec_rank": 1,
+            "topical_by_name": true,
+            "evidence": "이에 중앙 및 각급 선거관리위원회의 위원이 될 수 있는 자격을 법관에서 선거관리 및 선거범죄 등에 식견이 풍부한 법조 경력자로 대체하고, 중앙선거관리위원장직의 상임화 및 임기와 대우 수준을 구체적으로 규정함으로써 선거관리위원회의 업무 책임성과 신뢰성을 높이고자 함."
+          },
+          {
+            "bill_no": "2204502",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 97.6,
+            "bm25_rank": 3,
+            "vec_rank": 2,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2103984",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 96.2,
+            "bm25_rank": 1,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2209336",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 94.6,
+            "bm25_rank": 6,
+            "vec_rank": 3,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2209873",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 94.6,
+            "bm25_rank": 5,
+            "vec_rank": 4,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219803",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 90.4,
+            "bm25_rank": 7,
+            "vec_rank": 8,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219233",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 88.9,
+            "bm25_rank": 4,
+            "vec_rank": 14,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2220089",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 87.8,
+            "bm25_rank": 9,
+            "vec_rank": 10,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219535",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 86.2,
+            "bm25_rank": 15,
+            "vec_rank": 7,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2221474",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 84.2,
+            "bm25_rank": 10,
+            "vec_rank": 15,
+            "topical_by_name": true
+          }
+        ],
+        "투표관리관": [
+          {
+            "bill_no": "2216705",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 98.4,
+            "bm25_rank": 1,
+            "vec_rank": 3,
+            "topical_by_name": true,
+            "evidence": "아울러 투표관리관 1인에게 업무가 과도하게 집중되는 문제 또한 지속적으로 지적되고 있음."
+          },
+          {
+            "bill_no": "2211221",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 96.8,
+            "bm25_rank": 4,
+            "vec_rank": 2,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2211103",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 93.8,
+            "bm25_rank": 5,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2005118",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 93.0,
+            "bm25_rank": 11,
+            "vec_rank": 1,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219320",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 88.4,
+            "bm25_rank": 9,
+            "vec_rank": 9,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219513",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 87.3,
+            "bm25_rank": 17,
+            "vec_rank": 4,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2208832",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 84.7,
+            "bm25_rank": 12,
+            "vec_rank": 12,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2208858",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 84.7,
+            "bm25_rank": 2,
+            "vec_rank": 26,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2122916",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 84.6,
+            "bm25_rank": 7,
+            "vec_rank": 18,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2215743",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 80.8,
+            "bm25_rank": 15,
+            "vec_rank": 16,
+            "topical_by_name": true
+          }
+        ],
+        "사전투표 절차": [
+          {
+            "bill_no": "2108680",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 96.1,
+            "bm25_rank": 3,
+            "vec_rank": 4,
+            "topical_by_name": true,
+            "evidence": "그러나 이 과정에서 사전투표참관인이 이를 참관하는 것 외에는 현행법상 다른 확인ㆍ감독 절차가 존재하지 않아 사전투표관리의 공정성을 담보하기에는 부족하다는 비판이 있음."
+          },
+          {
+            "bill_no": "2116370",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 96.1,
+            "bm25_rank": 4,
+            "vec_rank": 3,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2220926",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 93.4,
+            "bm25_rank": 9,
+            "vec_rank": 2,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2210382",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 90.4,
+            "bm25_rank": 7,
+            "vec_rank": 8,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219623",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 90.1,
+            "bm25_rank": 1,
+            "vec_rank": 16,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2221506",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 89.9,
+            "bm25_rank": 11,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2115153",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 89.2,
+            "bm25_rank": 6,
+            "vec_rank": 11,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2215743",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 87.7,
+            "bm25_rank": 21,
+            "vec_rank": 1,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2108835",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 82.7,
+            "bm25_rank": 10,
+            "vec_rank": 18,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2115269",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 81.4,
+            "bm25_rank": 25,
+            "vec_rank": 7,
+            "topical_by_name": true
+          }
+        ],
+        "정치자금 후원회 모금 한도": [
+          {
+            "bill_no": "2106262",
+            "name": "정치자금법 일부개정법률안(대안)",
+            "relevance": 99.2,
+            "bm25_rank": 1,
+            "vec_rank": 2,
+            "topical_by_name": true,
+            "evidence": "나. 지방자치단체장후보자등후원회와 지방의회의원후보자등후원회의 연간 정치자금 모금한도를 선거비용제한액의 100분의 50으로 함 (안 제12조제1항)."
+          },
+          {
+            "bill_no": "2007512",
+            "name": "정치자금법 일부개정법률안(대안)",
+            "relevance": 98.4,
+            "bm25_rank": 3,
+            "vec_rank": 1,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2111929",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 89.7,
+            "bm25_rank": 9,
+            "vec_rank": 7,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2115166",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 89.3,
+            "bm25_rank": 2,
+            "vec_rank": 16,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2015255",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 89.3,
+            "bm25_rank": 12,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2103066",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 88.0,
+            "bm25_rank": 13,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2009572",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 87.5,
+            "bm25_rank": 18,
+            "vec_rank": 3,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2222126",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 87.3,
+            "bm25_rank": 4,
+            "vec_rank": 17,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2023359",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 86.9,
+            "bm25_rank": 6,
+            "vec_rank": 15,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2116738",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 86.5,
+            "bm25_rank": 10,
+            "vec_rank": 11,
+            "topical_by_name": true
+          }
+        ]
+      }
+    },
+    "kure-v1": {
+      "hf_id": "nlpai-lab/KURE-v1",
+      "dim": 1024,
+      "load_s": 85.7,
+      "index_s": 60.8,
+      "chunks": 8026,
+      "db_mb": 63.0,
+      "query_s_gpu_mean": 0.039,
+      "cpu_query_encode_s": 0.046,
+      "cpu_doc_encode_per_s": 2.7,
+      "queries": {
+        "여성 비례대표후보 순번": [
+          {
+            "bill_no": "2020569",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 90.4,
+            "bm25_rank": 6,
+            "vec_rank": 9,
+            "topical_by_name": true,
+            "evidence": "현행은 정당이 비례대표국회의원선거 및 비례대표지방의회의원선거에 후보자를 추천하는 때에는 의무적으로 후보자 중 100분의 50 이상을 여성으로 추천하여야 하고, 임기만료에 따른 지역구국회의원선거 및 지역구지방의회의원선거에 후보자를 추천하는 때에는 각각 전국지역구총수의 100분의 30 이상을 여성으로 추천하도록 노력하여야 한다는 규정을 두고 있음."
+          },
+          {
+            "bill_no": "2023016",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 90.4,
+            "bm25_rank": 9,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2005490",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 89.9,
+            "bm25_rank": 11,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2216366",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 88.4,
+            "bm25_rank": 8,
+            "vec_rank": 10,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2018350",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 88.3,
+            "bm25_rank": 15,
+            "vec_rank": 4,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2001370",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 85.0,
+            "bm25_rank": 16,
+            "vec_rank": 8,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2003711",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 84.9,
+            "bm25_rank": 4,
+            "vec_rank": 22,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2119107",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 82.0,
+            "bm25_rank": 2,
+            "vec_rank": 33,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2022290",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 80.8,
+            "bm25_rank": 17,
+            "vec_rank": 14,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2007707",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 78.7,
+            "bm25_rank": 19,
+            "vec_rank": 16,
+            "topical_by_name": true
+          }
+        ],
+        "비례대표 의석 배분 방식 변경": [
+          {
+            "bill_no": "2119588",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 98.4,
+            "bm25_rank": 1,
+            "vec_rank": 3,
+            "topical_by_name": true,
+            "evidence": "이에 현행 국회의원 당선자 결정 방식을 스칸디나비아식 보정의석방식으로 변경하여 선거의 비례성을 높이고 의석배분의 용이성을 제고하려는 것임."
+          },
+          {
+            "bill_no": "2216847",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 96.2,
+            "bm25_rank": 6,
+            "vec_rank": 1,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2123185",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 95.3,
+            "bm25_rank": 4,
+            "vec_rank": 4,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2113308",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 91.1,
+            "bm25_rank": 8,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2123183",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 84.9,
+            "bm25_rank": 9,
+            "vec_rank": 15,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2010785",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 84.7,
+            "bm25_rank": 2,
+            "vec_rank": 26,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2104209",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 83.2,
+            "bm25_rank": 21,
+            "vec_rank": 7,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2119433",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 82.4,
+            "bm25_rank": 14,
+            "vec_rank": 14,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2119584",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 82.2,
+            "bm25_rank": 19,
+            "vec_rank": 10,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2214319",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 81.6,
+            "bm25_rank": 28,
+            "vec_rank": 5,
+            "topical_by_name": true
+          }
+        ],
+        "선거운동": [
+          {
+            "bill_no": "2010113",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 91.2,
+            "bm25_rank": 14,
+            "vec_rank": 1,
+            "topical_by_name": true,
+            "evidence": "후보자 등록 이후 선거운동이 시작되어 선거인들의 관심이 점차 고조되는 선거의 특성상, 선거운동은 선거일과 밀접한 관계에 있고, 같은 내용의 활동이라도 선거일에 가까운 시기에 하게 될수록 선거인의 관점에서 선거운동으로 인식될 가능성이 높아짐."
+          },
+          {
+            "bill_no": "2109007",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 87.7,
+            "bm25_rank": 1,
+            "vec_rank": 21,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2217573",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 84.1,
+            "bm25_rank": 13,
+            "vec_rank": 12,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2107921",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 83.0,
+            "bm25_rank": 6,
+            "vec_rank": 23,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2022527",
+            "name": "공공단체등 위탁선거에 관한 법률 일부개정법률안",
+            "relevance": 80.5,
+            "bm25_rank": 29,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2118738",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 80.1,
+            "bm25_rank": 9,
+            "vec_rank": 25,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2018782",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 77.6,
+            "bm25_rank": 33,
+            "vec_rank": 8,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2103252",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 76.5,
+            "bm25_rank": 43,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2107333",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 74.6,
+            "bm25_rank": 2,
+            "vec_rank": 60,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2017609",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 74.1,
+            "bm25_rank": 26,
+            "vec_rank": 19,
+            "topical_by_name": true
+          }
+        ],
+        "선거관리위원회 위원장의 자격과 임기": [
+          {
+            "bill_no": "2203944",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 98.4,
+            "bm25_rank": 2,
+            "vec_rank": 2,
+            "topical_by_name": true,
+            "evidence": "이에 중앙 및 각급 선거관리위원회의 위원이 될 수 있는 자격을 법관에서 선거관리 및 선거범죄 등에 식견이 풍부한 법조 경력자로 대체하고, 중앙선거관리위원장직의 상임화 및 임기와 대우 수준을 구체적으로 규정함으로써 선거관리위원회의 업무 책임성과 신뢰성을 높이고자 함."
+          },
+          {
+            "bill_no": "2103984",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 96.2,
+            "bm25_rank": 1,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2209336",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 96.2,
+            "bm25_rank": 6,
+            "vec_rank": 1,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2204502",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 95.3,
+            "bm25_rank": 3,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2209873",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 95.3,
+            "bm25_rank": 5,
+            "vec_rank": 3,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219233",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 90.6,
+            "bm25_rank": 4,
+            "vec_rank": 11,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219803",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 90.4,
+            "bm25_rank": 7,
+            "vec_rank": 8,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219535",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 86.2,
+            "bm25_rank": 15,
+            "vec_rank": 7,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2221820",
+            "name": "선거관리위원회법 전부개정법률안",
+            "relevance": 84.9,
+            "bm25_rank": 22,
+            "vec_rank": 4,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2115998",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 82.8,
+            "bm25_rank": 19,
+            "vec_rank": 9,
+            "topical_by_name": true
+          }
+        ],
+        "투표관리관": [
+          {
+            "bill_no": "2211221",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 97.7,
+            "bm25_rank": 4,
+            "vec_rank": 1,
+            "topical_by_name": true,
+            "evidence": "현행법은 투표에 관한 사무를 관리하기 위하여 선거관리위원회가 투표구별 투표관리관과 사전투표소별 사전투표관리관을 1명씩 두며, 투표관리관과 사전투표관리관은 국가 또는 지방자치단체의 소속 공무원 또는 각급학교의 교직원 중에서 위촉하도록 되어 있음."
+          },
+          {
+            "bill_no": "2211103",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 96.1,
+            "bm25_rank": 5,
+            "vec_rank": 2,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2216705",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 94.9,
+            "bm25_rank": 1,
+            "vec_rank": 8,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2005118",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 91.4,
+            "bm25_rank": 11,
+            "vec_rank": 3,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219513",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 87.3,
+            "bm25_rank": 17,
+            "vec_rank": 4,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2215743",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 86.2,
+            "bm25_rank": 15,
+            "vec_rank": 7,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219320",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 84.9,
+            "bm25_rank": 9,
+            "vec_rank": 15,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2200606",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 84.6,
+            "bm25_rank": 21,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2114865",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 82.1,
+            "bm25_rank": 25,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2006858",
+            "name": "국민투표법 전부개정법률안",
+            "relevance": 81.5,
+            "bm25_rank": 18,
+            "vec_rank": 12,
+            "topical_by_name": true
+          }
+        ],
+        "사전투표 절차": [
+          {
+            "bill_no": "2116370",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 96.1,
+            "bm25_rank": 4,
+            "vec_rank": 3,
+            "topical_by_name": true,
+            "evidence": "바. 사전투표기간을 선거일 전 5일부터 2일 동안에서 선거일 전 3일부터 2일 동안으로 함(안 제148조제1항)."
+          },
+          {
+            "bill_no": "2220926",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 94.2,
+            "bm25_rank": 9,
+            "vec_rank": 1,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2108680",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 92.0,
+            "bm25_rank": 3,
+            "vec_rank": 10,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2221506",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 89.9,
+            "bm25_rank": 11,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2210382",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 88.5,
+            "bm25_rank": 7,
+            "vec_rank": 11,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2108835",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 85.9,
+            "bm25_rank": 10,
+            "vec_rank": 12,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2115153",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 83.9,
+            "bm25_rank": 6,
+            "vec_rank": 21,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2006858",
+            "name": "국민투표법 전부개정법률안",
+            "relevance": 83.6,
+            "bm25_rank": 12,
+            "vec_rank": 14,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2215743",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 83.2,
+            "bm25_rank": 21,
+            "vec_rank": 7,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2021539",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 81.3,
+            "bm25_rank": 27,
+            "vec_rank": 6,
+            "topical_by_name": true
+          }
+        ],
+        "정치자금 후원회 모금 한도": [
+          {
+            "bill_no": "2007512",
+            "name": "정치자금법 일부개정법률안(대안)",
+            "relevance": 98.4,
+            "bm25_rank": 3,
+            "vec_rank": 1,
+            "topical_by_name": true,
+            "evidence": "따라서 정당 운영에 필요한 정치자금의 원활한 조달을 도모하고, 국민의 정치적 의사표현의 자유를 보장하기 위하여 정당후원회를 허용하되, 2004년 정당후원회를 폐지한 정치개혁의 취지를 고려하여 정당의 중앙당에만 후원회를 설치하도록 하고, 후원회의 모금·기부한도액과 후원인의 연간 기부한도액을 정당후원회 폐지 전보다 낮추어 규정하려는 것임."
+          },
+          {
+            "bill_no": "2106262",
+            "name": "정치자금법 일부개정법률안(대안)",
+            "relevance": 96.9,
+            "bm25_rank": 1,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2116738",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 92.8,
+            "bm25_rank": 10,
+            "vec_rank": 2,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2203179",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 91.4,
+            "bm25_rank": 11,
+            "vec_rank": 3,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2222126",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 89.4,
+            "bm25_rank": 4,
+            "vec_rank": 13,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2119722",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 88.9,
+            "bm25_rank": 14,
+            "vec_rank": 4,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2111929",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 87.8,
+            "bm25_rank": 9,
+            "vec_rank": 10,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2015355",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 86.3,
+            "bm25_rank": 16,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2007553",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 86.0,
+            "bm25_rank": 5,
+            "vec_rank": 18,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2015255",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 85.3,
+            "bm25_rank": 12,
+            "vec_rank": 11,
+            "topical_by_name": true
+          }
+        ]
+      }
+    },
+    "bge-m3": {
+      "hf_id": "BAAI/bge-m3",
+      "dim": 1024,
+      "load_s": 59.1,
+      "index_s": 61.5,
+      "chunks": 8026,
+      "db_mb": 63.0,
+      "query_s_gpu_mean": 0.038,
+      "cpu_query_encode_s": 0.049,
+      "cpu_doc_encode_per_s": 2.7,
+      "queries": {
+        "여성 비례대표후보 순번": [
+          {
+            "bill_no": "2023016",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 91.1,
+            "bm25_rank": 9,
+            "vec_rank": 5,
+            "topical_by_name": true,
+            "evidence": "현행법은 정당이 비례대표국회의원선거 및 비례대표지방의회의원선거에 후보자를 추천하는 때에는 그 후보자 중 100분의 50 이상을 여성으로 추천하도록 하고 있음."
+          },
+          {
+            "bill_no": "2005490",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 89.2,
+            "bm25_rank": 11,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2018350",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 88.3,
+            "bm25_rank": 15,
+            "vec_rank": 4,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2007707",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 84.1,
+            "bm25_rank": 19,
+            "vec_rank": 7,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2020569",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 83.0,
+            "bm25_rank": 6,
+            "vec_rank": 23,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2003711",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 82.7,
+            "bm25_rank": 4,
+            "vec_rank": 27,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2001370",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 82.5,
+            "bm25_rank": 16,
+            "vec_rank": 12,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2022290",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 81.4,
+            "bm25_rank": 17,
+            "vec_rank": 13,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2216366",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 81.2,
+            "bm25_rank": 8,
+            "vec_rank": 24,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2113851",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 77.0,
+            "bm25_rank": 53,
+            "vec_rank": 1,
+            "topical_by_name": true
+          }
+        ],
+        "비례대표 의석 배분 방식 변경": [
+          {
+            "bill_no": "2119588",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 97.7,
+            "bm25_rank": 1,
+            "vec_rank": 4,
+            "topical_by_name": true,
+            "evidence": "이에 현행 국회의원 당선자 결정 방식을 스칸디나비아식 보정의석방식으로 변경하여 선거의 비례성을 높이고 의석배분의 용이성을 제고하려는 것임."
+          },
+          {
+            "bill_no": "2216847",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 96.2,
+            "bm25_rank": 6,
+            "vec_rank": 1,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2123185",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 93.2,
+            "bm25_rank": 4,
+            "vec_rank": 7,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2113308",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 85.5,
+            "bm25_rank": 8,
+            "vec_rank": 15,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2119433",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 83.6,
+            "bm25_rank": 14,
+            "vec_rank": 12,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2104209",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 82.5,
+            "bm25_rank": 21,
+            "vec_rank": 8,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2108041",
+            "name": "정당법 일부개정법률안",
+            "relevance": 82.3,
+            "bm25_rank": 30,
+            "vec_rank": 3,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2002832",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 81.7,
+            "bm25_rank": 20,
+            "vec_rank": 10,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2010785",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 81.3,
+            "bm25_rank": 2,
+            "vec_rank": 35,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2123183",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 80.9,
+            "bm25_rank": 9,
+            "vec_rank": 23,
+            "topical_by_name": true
+          }
+        ],
+        "선거운동": [
+          {
+            "bill_no": "2109007",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 94.2,
+            "bm25_rank": 1,
+            "vec_rank": 9,
+            "topical_by_name": true,
+            "evidence": "이에 ‘선거운동과 관련하여’를 ‘선거운동을 위하여’로 수정하여 동 조항의 적용범위를 선거운동과 직접 관련된 행위로 명확히 규정함으로써, 매수 및 이해유도죄의 취지에 맞게 구성요건을 수정하려는 것임(안 제130조제3항, 제230조제1항)."
+          },
+          {
+            "bill_no": "2107921",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 92.4,
+            "bm25_rank": 6,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2010113",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 89.6,
+            "bm25_rank": 14,
+            "vec_rank": 3,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2217573",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 88.7,
+            "bm25_rank": 13,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2022527",
+            "name": "공공단체등 위탁선거에 관한 법률 일부개정법률안",
+            "relevance": 81.9,
+            "bm25_rank": 29,
+            "vec_rank": 4,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2017609",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 81.0,
+            "bm25_rank": 26,
+            "vec_rank": 7,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2005716",
+            "name": "공공단체등 위탁선거에 관한 법률 일부개정법률안",
+            "relevance": 76.3,
+            "bm25_rank": 37,
+            "vec_rank": 8,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2016379",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 75.1,
+            "bm25_rank": 30,
+            "vec_rank": 14,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2019888",
+            "name": "공공단체등 위탁선거에 관한 법률 일부개정법률안",
+            "relevance": 75.0,
+            "bm25_rank": 62,
+            "vec_rank": 1,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2211284",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 73.9,
+            "bm25_rank": 5,
+            "vec_rank": 53,
+            "topical_by_name": true
+          }
+        ],
+        "선거관리위원회 위원장의 자격과 임기": [
+          {
+            "bill_no": "2203944",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 99.2,
+            "bm25_rank": 2,
+            "vec_rank": 1,
+            "topical_by_name": true,
+            "evidence": "이에 중앙 및 각급 선거관리위원회의 위원이 될 수 있는 자격을 법관에서 선거관리 및 선거범죄 등에 식견이 풍부한 법조 경력자로 대체하고, 중앙선거관리위원장직의 상임화 및 임기와 대우 수준을 구체적으로 규정함으로써 선거관리위원회의 업무 책임성과 신뢰성을 높이고자 함."
+          },
+          {
+            "bill_no": "2103984",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 95.5,
+            "bm25_rank": 1,
+            "vec_rank": 7,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2204502",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 95.3,
+            "bm25_rank": 3,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2209336",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 94.6,
+            "bm25_rank": 6,
+            "vec_rank": 3,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2209873",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 94.6,
+            "bm25_rank": 5,
+            "vec_rank": 4,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219803",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 90.4,
+            "bm25_rank": 7,
+            "vec_rank": 8,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219233",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 88.3,
+            "bm25_rank": 4,
+            "vec_rank": 15,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2221820",
+            "name": "선거관리위원회법 전부개정법률안",
+            "relevance": 86.4,
+            "bm25_rank": 22,
+            "vec_rank": 2,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2220089",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 84.3,
+            "bm25_rank": 9,
+            "vec_rank": 16,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219535",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 84.2,
+            "bm25_rank": 15,
+            "vec_rank": 10,
+            "topical_by_name": true
+          }
+        ],
+        "투표관리관": [
+          {
+            "bill_no": "2211103",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 96.9,
+            "bm25_rank": 5,
+            "vec_rank": 1,
+            "topical_by_name": true,
+            "evidence": "선거관리위원회는 투ㆍ개표 사무를 위하여 투표관리관, 사전투표관리관, 투표사무원 및 개표사무원을 위촉하고 있음."
+          },
+          {
+            "bill_no": "2216705",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 96.9,
+            "bm25_rank": 1,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2211221",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 96.8,
+            "bm25_rank": 4,
+            "vec_rank": 2,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2005118",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 91.4,
+            "bm25_rank": 11,
+            "vec_rank": 3,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219513",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 87.3,
+            "bm25_rank": 17,
+            "vec_rank": 4,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2122916",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 86.7,
+            "bm25_rank": 7,
+            "vec_rank": 14,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2210408",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 85.4,
+            "bm25_rank": 10,
+            "vec_rank": 13,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2208858",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 84.3,
+            "bm25_rank": 2,
+            "vec_rank": 27,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2215743",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 84.2,
+            "bm25_rank": 15,
+            "vec_rank": 10,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2114865",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 82.1,
+            "bm25_rank": 25,
+            "vec_rank": 6,
+            "topical_by_name": true
+          }
+        ],
+        "사전투표 절차": [
+          {
+            "bill_no": "2116370",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 96.8,
+            "bm25_rank": 4,
+            "vec_rank": 2,
+            "topical_by_name": true,
+            "evidence": "사전투표제도는 선거일에 투표할 수 없는 선거인이 별도의 신고 없이 사전투표기간 동안에 읍ㆍ면ㆍ동마다 설치되는 사전투표소에서 투표를 할 수 있는 제도로, 사전투표기간 중 사전투표소가 설치되어 있는 곳이면 전국 어디에서나 투표가 가능함."
+          },
+          {
+            "bill_no": "2108680",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 95.3,
+            "bm25_rank": 3,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2220926",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 94.2,
+            "bm25_rank": 9,
+            "vec_rank": 1,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2210382",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 91.0,
+            "bm25_rank": 7,
+            "vec_rank": 7,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2221506",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 90.6,
+            "bm25_rank": 11,
+            "vec_rank": 4,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2108835",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 89.8,
+            "bm25_rank": 10,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2115153",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 89.2,
+            "bm25_rank": 6,
+            "vec_rank": 11,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2115221",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 81.6,
+            "bm25_rank": 32,
+            "vec_rank": 3,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2021539",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 79.9,
+            "bm25_rank": 27,
+            "vec_rank": 8,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2215743",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 79.4,
+            "bm25_rank": 21,
+            "vec_rank": 13,
+            "topical_by_name": true
+          }
+        ],
+        "정치자금 후원회 모금 한도": [
+          {
+            "bill_no": "2007512",
+            "name": "정치자금법 일부개정법률안(대안)",
+            "relevance": 98.4,
+            "bm25_rank": 3,
+            "vec_rank": 1,
+            "topical_by_name": true,
+            "evidence": "따라서 정당 운영에 필요한 정치자금의 원활한 조달을 도모하고, 국민의 정치적 의사표현의 자유를 보장하기 위하여 정당후원회를 허용하되, 2004년 정당후원회를 폐지한 정치개혁의 취지를 고려하여 정당의 중앙당에만 후원회를 설치하도록 하고, 후원회의 모금·기부한도액과 후원인의 연간 기부한도액을 정당후원회 폐지 전보다 낮추어 규정하려는 것임."
+          },
+          {
+            "bill_no": "2116738",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 92.8,
+            "bm25_rank": 10,
+            "vec_rank": 2,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2203179",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 91.4,
+            "bm25_rank": 11,
+            "vec_rank": 3,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2015255",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 89.3,
+            "bm25_rank": 12,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2103066",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 88.0,
+            "bm25_rank": 13,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2119722",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 86.7,
+            "bm25_rank": 14,
+            "vec_rank": 7,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2106262",
+            "name": "정치자금법 일부개정법률안(대안)",
+            "relevance": 86.3,
+            "bm25_rank": 1,
+            "vec_rank": 24,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2111929",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 86.0,
+            "bm25_rank": 9,
+            "vec_rank": 13,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2115166",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 85.1,
+            "bm25_rank": 2,
+            "vec_rank": 25,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2006724",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 84.4,
+            "bm25_rank": 23,
+            "vec_rank": 4,
+            "topical_by_name": true
+          }
+        ]
+      }
+    },
+    "e5-small": {
+      "hf_id": "intfloat/multilingual-e5-small",
+      "dim": 384,
+      "load_s": 25.2,
+      "index_s": 42.0,
+      "chunks": 8026,
+      "db_mb": 42.0,
+      "query_s_gpu_mean": 0.021,
+      "cpu_query_encode_s": 0.007,
+      "cpu_doc_encode_per_s": 32.9,
+      "queries": {
+        "여성 비례대표후보 순번": [
+          {
+            "bill_no": "2117155",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 96.9,
+            "bm25_rank": 1,
+            "vec_rank": 5,
+            "topical_by_name": true,
+            "evidence": "나. 권역별 비례대표국회의원 정수는 전국의 지역구 국회의원 정수에 대한 해당 권역의 지역구 국회의원 정수의 비율에 따라 정하도록 함(안 제21조제3항 신설)."
+          },
+          {
+            "bill_no": "2119107",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 92.2,
+            "bm25_rank": 2,
+            "vec_rank": 11,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2119948",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 91.8,
+            "bm25_rank": 13,
+            "vec_rank": 1,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2020569",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 89.8,
+            "bm25_rank": 6,
+            "vec_rank": 10,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2121243",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 86.7,
+            "bm25_rank": 7,
+            "vec_rank": 14,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2003711",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 86.3,
+            "bm25_rank": 4,
+            "vec_rank": 19,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2007707",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 86.3,
+            "bm25_rank": 19,
+            "vec_rank": 4,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2023016",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 86.0,
+            "bm25_rank": 9,
+            "vec_rank": 13,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2005490",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 83.6,
+            "bm25_rank": 11,
+            "vec_rank": 15,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2005634",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 83.6,
+            "bm25_rank": 14,
+            "vec_rank": 12,
+            "topical_by_name": true
+          }
+        ],
+        "비례대표 의석 배분 방식 변경": [
+          {
+            "bill_no": "2010785",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 96.8,
+            "bm25_rank": 2,
+            "vec_rank": 4,
+            "topical_by_name": true,
+            "evidence": "이에 국회의원 의석은 각 정당의 득표율을 기준으로 배분하고 각 정당에 배분된 의석수에서 해당 정당이 지역구국회의원선거에서 획득한 당선자 수를 공제하는 방식으로 비례대표국회의원을 배분하는 연동형 비례대표제를 도입함으로써 국회의 의석배분에 있어 국민의 의사가 왜곡되는 일이 없도록 하고 지역이 아니라 다양한 정책과 이념에 기반한 민주적 정당체제를 실현하려는 것임."
+          },
+          {
+            "bill_no": "2113308",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 93.3,
+            "bm25_rank": 8,
+            "vec_rank": 3,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2216847",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 92.4,
+            "bm25_rank": 6,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2123185",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 91.2,
+            "bm25_rank": 4,
+            "vec_rank": 10,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2119588",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 90.7,
+            "bm25_rank": 1,
+            "vec_rank": 15,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2010726",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 89.9,
+            "bm25_rank": 11,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2010919",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 89.9,
+            "bm25_rank": 5,
+            "vec_rank": 11,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2119375",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 89.6,
+            "bm25_rank": 3,
+            "vec_rank": 14,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2120070",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 88.8,
+            "bm25_rank": 17,
+            "vec_rank": 2,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2001228",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 87.2,
+            "bm25_rank": 22,
+            "vec_rank": 1,
+            "topical_by_name": true
+          }
+        ],
+        "선거운동": [
+          {
+            "bill_no": "2217573",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 90.2,
+            "bm25_rank": 13,
+            "vec_rank": 3,
+            "topical_by_name": true,
+            "evidence": "현행 「공직선거법」(이하 “법”이라 함)상 선거운동이 가능한 자는 법 제59조에 따라 상시 선거운동 방법으로 허용되는 문자메시지, 전자우편 및 인터넷 홈페이지 등을 이용해 선거운동과 경선운동을 할 수 있습니다."
+          },
+          {
+            "bill_no": "2016843",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 85.5,
+            "bm25_rank": 8,
+            "vec_rank": 15,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2118186",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 83.2,
+            "bm25_rank": 21,
+            "vec_rank": 7,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2107921",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 80.9,
+            "bm25_rank": 6,
+            "vec_rank": 28,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2024569",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 80.8,
+            "bm25_rank": 4,
+            "vec_rank": 32,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2102605",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 80.5,
+            "bm25_rank": 12,
+            "vec_rank": 20,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2017609",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 78.4,
+            "bm25_rank": 26,
+            "vec_rank": 11,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2016379",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 78.1,
+            "bm25_rank": 30,
+            "vec_rank": 9,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2126227",
+            "name": "공공단체등 위탁선거에 관한 법률 일부개정법률안(대안)",
+            "relevance": 76.4,
+            "bm25_rank": 16,
+            "vec_rank": 24,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2211284",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 75.2,
+            "bm25_rank": 5,
+            "vec_rank": 48,
+            "topical_by_name": true
+          }
+        ],
+        "선거관리위원회 위원장의 자격과 임기": [
+          {
+            "bill_no": "2204502",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 98.4,
+            "bm25_rank": 3,
+            "vec_rank": 1,
+            "topical_by_name": true,
+            "evidence": "다. 중앙선거관리위원회 및 시ㆍ도선거관리위원회의 위원장의 임기는 2년으로 하고, 연임할 수 없도록 함(안 제5조제4항 신설)."
+          },
+          {
+            "bill_no": "2203944",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 98.4,
+            "bm25_rank": 2,
+            "vec_rank": 2,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2209873",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 95.3,
+            "bm25_rank": 5,
+            "vec_rank": 3,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2209336",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 91.7,
+            "bm25_rank": 6,
+            "vec_rank": 7,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2123122",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 88.7,
+            "bm25_rank": 13,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2103984",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 87.7,
+            "bm25_rank": 1,
+            "vec_rank": 21,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219535",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 85.5,
+            "bm25_rank": 15,
+            "vec_rank": 8,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2115998",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 84.8,
+            "bm25_rank": 19,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219233",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 84.4,
+            "bm25_rank": 4,
+            "vec_rank": 23,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2220089",
+            "name": "선거관리위원회법 일부개정법률안",
+            "relevance": 83.8,
+            "bm25_rank": 9,
+            "vec_rank": 17,
+            "topical_by_name": true
+          }
+        ],
+        "투표관리관": [
+          {
+            "bill_no": "2211103",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 96.1,
+            "bm25_rank": 5,
+            "vec_rank": 2,
+            "topical_by_name": true,
+            "evidence": "선거관리위원회는 투ㆍ개표 사무를 위하여 투표관리관, 사전투표관리관, 투표사무원 및 개표사무원을 위촉하고 있음."
+          },
+          {
+            "bill_no": "2211221",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 96.1,
+            "bm25_rank": 4,
+            "vec_rank": 3,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2216705",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 95.5,
+            "bm25_rank": 1,
+            "vec_rank": 7,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2102185",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 92.5,
+            "bm25_rank": 8,
+            "vec_rank": 4,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2215743",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 87.6,
+            "bm25_rank": 15,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2005118",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 84.7,
+            "bm25_rank": 11,
+            "vec_rank": 13,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219513",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 82.6,
+            "bm25_rank": 17,
+            "vec_rank": 11,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2208858",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 81.6,
+            "bm25_rank": 2,
+            "vec_rank": 34,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2112702",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 81.2,
+            "bm25_rank": 3,
+            "vec_rank": 33,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2118413",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 80.8,
+            "bm25_rank": 22,
+            "vec_rank": 10,
+            "topical_by_name": true
+          }
+        ],
+        "사전투표 절차": [
+          {
+            "bill_no": "2116370",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 97.7,
+            "bm25_rank": 4,
+            "vec_rank": 1,
+            "topical_by_name": true,
+            "evidence": "바. 사전투표기간을 선거일 전 5일부터 2일 동안에서 선거일 전 3일부터 2일 동안으로 함(안 제148조제1항)."
+          },
+          {
+            "bill_no": "2108680",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 92.0,
+            "bm25_rank": 3,
+            "vec_rank": 10,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2210382",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 91.7,
+            "bm25_rank": 7,
+            "vec_rank": 6,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2215743",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 86.8,
+            "bm25_rank": 21,
+            "vec_rank": 2,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2220926",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 84.9,
+            "bm25_rank": 9,
+            "vec_rank": 15,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2021539",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 82.0,
+            "bm25_rank": 27,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2216705",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 81.6,
+            "bm25_rank": 8,
+            "vec_rank": 23,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2115269",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 81.4,
+            "bm25_rank": 25,
+            "vec_rank": 7,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2108835",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 80.8,
+            "bm25_rank": 10,
+            "vec_rank": 22,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2219623",
+            "name": "공직선거법 일부개정법률안",
+            "relevance": 80.2,
+            "bm25_rank": 1,
+            "vec_rank": 41,
+            "topical_by_name": true
+          }
+        ],
+        "정치자금 후원회 모금 한도": [
+          {
+            "bill_no": "2106262",
+            "name": "정치자금법 일부개정법률안(대안)",
+            "relevance": 99.2,
+            "bm25_rank": 1,
+            "vec_rank": 2,
+            "topical_by_name": true,
+            "evidence": "나. 지방자치단체장후보자등후원회와 지방의회의원후보자등후원회의 연간 정치자금 모금한도를 선거비용제한액의 100분의 50으로 함 (안 제12조제1항)."
+          },
+          {
+            "bill_no": "2111929",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 94.2,
+            "bm25_rank": 9,
+            "vec_rank": 1,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2222126",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 93.2,
+            "bm25_rank": 4,
+            "vec_rank": 7,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2015255",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 90.0,
+            "bm25_rank": 12,
+            "vec_rank": 4,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2007553",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 89.9,
+            "bm25_rank": 5,
+            "vec_rank": 11,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2007512",
+            "name": "정치자금법 일부개정법률안(대안)",
+            "relevance": 89.6,
+            "bm25_rank": 3,
+            "vec_rank": 14,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2103066",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 88.7,
+            "bm25_rank": 13,
+            "vec_rank": 5,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2114260",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 87.9,
+            "bm25_rank": 7,
+            "vec_rank": 12,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2115166",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 86.4,
+            "bm25_rank": 2,
+            "vec_rank": 22,
+            "topical_by_name": true
+          },
+          {
+            "bill_no": "2023359",
+            "name": "정치자금법 일부개정법률안",
+            "relevance": 85.8,
+            "bm25_rank": 6,
+            "vec_rank": 17,
+            "topical_by_name": true
+          }
+        ]
+      }
+    }
+  },
+  "overlap_at_10": {
+    "snowflake-ko~kure-v1": 0.63,
+    "snowflake-ko~bge-m3": 0.66,
+    "snowflake-ko~e5-small": 0.7,
+    "kure-v1~bge-m3": 0.79,
+    "kure-v1~e5-small": 0.59,
+    "bge-m3~e5-small": 0.61
+  }
+}
