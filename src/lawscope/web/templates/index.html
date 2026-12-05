@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% set active = 'bills' %}
+{% block title %}의안 검색 · LawScope{% endblock %}
+{% block content %}
+<form class="search" method="get" action="/">
+  <div class="row">
+    <input class="q" type="text" name="q" value="{{ form.q }}" placeholder="찾을 내용을 문장이나 낱말로 (예: 여성 비례대표후보 순번)" autofocus>
+    <button type="submit">검색</button>
+  </div>
+  <div class="row">
+    <fieldset><legend>국회 대수</legend>
+      <select name="from_term"><option value="">처음</option>{% for t in terms %}<option value="{{t}}" {{ 'selected' if form.from_term == t|string }}>제{{t}}대</option>{% endfor %}</select>
+      ~
+      <select name="to_term"><option value="">현재</option>{% for t in terms %}<option value="{{t}}" {{ 'selected' if form.to_term == t|string }}>제{{t}}대</option>{% endfor %}</select>
+    </fieldset>
+    <fieldset><legend>제안일 (대수와 함께 쓰면 교집합)</legend>
+      <input type="date" name="from_date" value="{{ form.from_date }}"> ~ <input type="date" name="to_date" value="{{ form.to_date }}">
+    </fieldset>
+    <fieldset><legend>발의자</legend>
+      {% for k in kind_choices %}<label><input type="checkbox" name="kind" value="{{k}}" {{ 'checked' if k in form.kind }}> {{k}}</label> {% endfor %}
+    </fieldset>
+    <fieldset><legend>상위</legend><input type="number" name="top" min="5" max="100" value="{{ form.top }}" style="width:70px">건</fieldset>
+    <fieldset><legend>요약</legend><label><input type="checkbox" name="summary" value="1" {{ 'checked' if form.summary }}> LLM 요약{% if not llm_ready %} (키 없음){% endif %}</label></fieldset>
+  </div>
+  <div class="row">
+    <fieldset><legend>처리상태</legend>
+      {% for s in status_choices %}<label><input type="checkbox" name="status" value="{{s}}" {{ 'checked' if s in form.status }}> {{s}}</label> {% endfor %}
+    </fieldset>
+  </div>
+</form>
+
+{% if error %}<p class="error">오류: {{ error }}</p>{% endif %}
+
+{% if result %}
+  <div class="meta">
+    {{ result.rows|length }}건 · 기간 {{ result.period.describe() }} · {{ '%.1f'|format(result.elapsed_s) }}초
+    · 내보내기: <a href="/export?fmt=csv&{{ export_qs }}">CSV</a> · <a href="/export?fmt=md&{{ export_qs }}">Markdown</a>
+    · <a href="/export?fmt=docx&{{ export_qs }}">Word</a> · <a href="/export?fmt=html&{{ export_qs }}">HTML</a>
+  </div>
+  {% for w in result.warnings %}<div class="banner">{{ w }}</div>{% endfor %}
+  {% if result.rows %}
+  <div class="wrap"><table>
+    <thead><tr><th>#</th><th>의안번호</th><th>의안명</th><th>발의자</th><th>발의날짜</th><th>현재 스탠스</th><th>의결날짜</th><th>법안내용 요약</th><th>관련도</th><th>근거 문장(원문)</th><th>링크</th></tr></thead>
+    <tbody>
+    {% for r in result.rows %}
+      <tr>
+        <td class="num">{{ loop.index }}</td>
+        <td class="num">{{ r.bill_no }}</td>
+        <td>{{ r.name }}<div class="meta" style="margin:0">제{{ r.age }}대</div></td>
+        <td>{{ r.proposer }}</td>
+        <td class="num">{{ r.propose_date or '미확인' }}</td>
+        <td>{{ r.stage.display() }}{% if r.alt_bill_no.value %}<div class="meta" style="margin:0">반영 대안: {{ r.alt_bill_no.value }}</div>{% elif r.stage.value == '대안반영폐기' %}<div class="note">반영 대안: 미확인</div>{% endif %}
+            {% if r.stage_basis %}<div class="meta" style="margin:0" title="판정 근거 필드">{{ r.stage_basis }}</div>{% endif %}</td>
+        <td class="num">{{ r.plenary_date.display() }}</td>
+        <td class="sum">{% if r.summary.value %}{{ r.summary.value }}{% if r.summary.note %}<div class="note">{{ r.summary.note }}</div>{% endif %}{% else %}<span class="meta">{{ r.summary.display() }}</span>{% endif %}</td>
+        <td class="num">{{ '%.1f'|format(r.relevance) }}</td>
+        <td class="ev">{% for e in r.evidence %}<div>“{{ e.text }}”</div>{% else %}미확인{% endfor %}</td>
+        <td><a href="{{ r.link }}" target="_blank" rel="noopener">원문</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+  <footer>{% for line in result.footer() %}<div>{{ line }}</div>{% endfor %}</footer>
+{% endif %}
+{% endblock %}

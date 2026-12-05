@@ -81,6 +81,58 @@ class SentenceTransformerEncoder:
         return self._encode(texts, self.spec.doc_prefix)
 
 
+class OnnxEncoder:
+    """ONNX(int8) 인코더 — PyTorch 없는 PC용. tools/export_onnx.py가 만든 폴더를 읽는다.
+
+    풀링·접두어는 폴더의 lawscope_model.json을 따른다. 이름(name)은 원본 모델 키와 같아서
+    GPU에서 만든 색인과 함께 쓸 수 있다(정확도 차이는 PLAN §2.2 참고).
+    """
+
+    def __init__(self, model_dir, threads: int | None = None):
+        import json
+        from pathlib import Path
+
+        import onnxruntime as ort
+        from tokenizers import Tokenizer
+
+        d = Path(model_dir)
+        self.meta = json.loads((d / "lawscope_model.json").read_text(encoding="utf-8"))
+        self.name = self.meta["name"]
+        self.dim = int(self.meta["dim"])
+        so = ort.SessionOptions()
+        if threads:
+            so.intra_op_num_threads = threads
+        self.sess = ort.InferenceSession(str(d / "model.onnx"), so, providers=["CPUExecutionProvider"])
+        self.inputs = {i.name for i in self.sess.get_inputs()}
+        self.tok = Tokenizer.from_file(str(d / "tokenizer.json"))
+        self.tok.enable_truncation(int(self.meta.get("max_length", 512)))
+        self.tok.enable_padding()
+
+    def _encode(self, texts: Sequence[str], prefix: str, batch: int = 16) -> np.ndarray:
+        out = []
+        for i in range(0, len(texts), batch):
+            enc = self.tok.encode_batch([prefix + t for t in texts[i : i + batch]])
+            ids = np.array([e.ids for e in enc], dtype=np.int64)
+            mask = np.array([e.attention_mask for e in enc], dtype=np.int64)
+            feeds = {"input_ids": ids, "attention_mask": mask}
+            if "token_type_ids" in self.inputs:
+                feeds["token_type_ids"] = np.zeros_like(ids)
+            h = self.sess.run(None, {k: v for k, v in feeds.items() if k in self.inputs})[0]
+            if self.meta.get("pooling") == "cls":
+                v = h[:, 0]
+            else:
+                m = mask[..., None].astype(np.float32)
+                v = (h * m).sum(1) / np.clip(m.sum(1), 1e-9, None)
+            out.append(v / np.linalg.norm(v, axis=1, keepdims=True))
+        return np.concatenate(out).astype(np.float32) if out else np.zeros((0, self.dim), np.float32)
+
+    def encode_queries(self, texts: Sequence[str]) -> np.ndarray:
+        return self._encode(texts, self.meta.get("query_prefix", ""))
+
+    def encode_docs(self, texts: Sequence[str]) -> np.ndarray:
+        return self._encode(texts, self.meta.get("doc_prefix", ""))
+
+
 class HashEncoder:
     """테스트용 결정적 인코더(문자 bigram 해시). 의미 검색 품질은 없다."""
 
@@ -107,13 +159,30 @@ class HashEncoder:
 _cache: dict[tuple[str, str], Encoder] = {}
 
 
-def get_encoder(name: str, device: str = "auto", batch_size: int = 32) -> Encoder:
+def torch_available() -> bool:
+    try:
+        import sentence_transformers  # noqa: F401
+        import torch  # noqa: F401
+
+        return True
+    except ImportError:
+        return False
+
+
+def get_encoder(name: str, device: str = "auto", batch_size: int = 32, onnx_dir=None, backend: str = "auto") -> Encoder:
+    """backend: auto(torch 있으면 torch, 없으면 onnx) | torch | onnx."""
     if name.startswith("hash"):
         dim = int(name.split("-")[1]) if "-" in name else 64
         return HashEncoder(dim)
     if name not in MODELS:
         raise ValueError(f"알 수 없는 임베딩 모델: {name} (가능: {', '.join(MODELS)})")
-    key = (name, device)
+    use_onnx = backend == "onnx" or (backend == "auto" and not torch_available())
+    key = (name, "onnx" if use_onnx else device)
     if key not in _cache:
-        _cache[key] = SentenceTransformerEncoder(MODELS[name], device=device, batch_size=batch_size)
+        if use_onnx:
+            if not onnx_dir:
+                raise RuntimeError("PyTorch가 없어 ONNX 모델 폴더가 필요합니다(embedding.onnx_dir).")
+            _cache[key] = OnnxEncoder(onnx_dir)
+        else:
+            _cache[key] = SentenceTransformerEncoder(MODELS[name], device=device, batch_size=batch_size)
     return _cache[key]

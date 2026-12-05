@@ -1,6 +1,6 @@
 from lawscope.core.embed import HashEncoder
 from lawscope.core.search import DocInput, Filters, SearchIndex, chunk_sentences
-from lawscope.core.tokenize_ko import split_sentences, tokenize
+from lawscope.core.tokenize_ko import split_sentences, squash_ws, tokenize
 
 DOCS = [
     DocInput("A", "비례대표 국회의원 후보자 추천 시 여성을 홀수 순번에 추천하도록 함. 정당의 후보자 추천 절차를 정비함.", 21, 20200610),
@@ -26,7 +26,9 @@ def test_tokenize_drops_particles():
 def test_split_sentences_returns_original_substrings():
     text = DOCS[3].text
     sents = split_sentences(text)
-    assert sents and all(s in text for s in sents)
+    assert sents and all(s in squash_ws(text) for s in sents)
+    # 문장 중간 줄바꿈은 이어 붙인다
+    assert split_sentences("선거구는 국회의원\n선거구로 한다. 둘째 문장이다.") == ["선거구는 국회의원 선거구로 한다.", "둘째 문장이다."]
 
 
 def test_chunk_spans():

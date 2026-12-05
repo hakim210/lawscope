@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% set active = 'settings' %}
+{% block title %}설정 · LawScope{% endblock %}
+{% block content %}
+{% if msg %}<div class="banner">{{ msg }}</div>{% endif %}
+
+<h2>인증키</h2>
+<table>
+  <thead><tr><th>키</th><th>상태</th><th>저장 위치</th><th>없으면 제한되는 기능</th><th>발급처</th></tr></thead>
+  <tbody>
+  {% for s in statuses %}
+    <tr><td>{{ s.spec.label }}</td><td>{% if s.present %}있음 {{ s.masked }}{% else %}<b class="error">없음</b>{% endif %}</td>
+        <td>{{ s.origin or '-' }}</td><td>{{ s.spec.affects|join(', ') }}</td>
+        <td><a href="{{ s.spec.url }}" target="_blank" rel="noopener">{{ s.spec.url }}</a></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<form method="post" action="/settings/key" class="search" style="margin-top:10px">
+  <div class="row">
+    <select name="name">{% for sp in specs %}<option value="{{ sp.name }}">{{ sp.label }}</option>{% endfor %}</select>
+    <input type="password" name="value" placeholder="키 값을 붙여 넣으세요" style="flex:1;min-width:260px">
+    <button type="submit">저장</button>
+  </div>
+  <div class="meta" style="margin:0">키는 이 PC의 OS 키체인(Windows 자격 증명 관리자 / macOS 키체인)에 저장됩니다. 발급 절차는 docs/SETUP_KEYS.md를 보세요.</div>
+</form>
+
+<h2>LLM</h2>
+<form method="post" action="/settings/provider" class="search">
+  <div class="row">
+    공급사:
+    <select name="provider">{% for p in providers %}<option value="{{p}}" {{ 'selected' if p == provider }}>{{p}}</option>{% endfor %}</select>
+    <button type="submit">바꾸기</button>
+    <span class="meta">현재 {{ provider }} · 키 {{ '있음' if llm_ready else '없음' }} · {{ budget.month }} 사용 ${{ '%.4f'|format(budget.spent_usd) }} / 상한 ${{ '%.2f'|format(budget.budget_usd) }}</span>
+  </div>
+</form>
+
+<h3>전송 고지</h3>
+<p>{{ notice }}</p>
+{% if notice_needed %}
+<form method="post" action="/settings/ack"><button type="submit">확인했습니다</button></form>
+{% else %}
+<p class="meta">확인 완료.</p>
+{% endif %}
+{% endblock %}

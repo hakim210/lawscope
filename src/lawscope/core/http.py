@@ -78,6 +78,7 @@ class HttpClient:
         min_interval_s: dict[str, float] | None = None,
         transport: httpx.BaseTransport | None = None,
         sleep: Callable[[float], None] = time.sleep,
+        db_lock: threading.RLock | None = None,
     ):
         self.conn = conn
         self.raw_dir = Path(raw_dir)
@@ -85,7 +86,7 @@ class HttpClient:
         self.min_interval_s = min_interval_s or {"default": 0.2}
         self._last_call: dict[str, float] = {}
         self._lock = threading.Lock()
-        self._db_lock = threading.Lock()
+        self._db_lock = db_lock or threading.RLock()
         self._sleep = sleep
         self.client = httpx.Client(timeout=timeout_s, transport=transport, follow_redirects=True)
 

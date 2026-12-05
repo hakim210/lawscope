@@ -10,7 +10,7 @@ korean_model = "snowflake-ko" # snowflake-ko | kure-v1 | bge-m3 | e5-small
 device = "auto"               # auto | cuda | cpu
 
 [assembly]
-daily_call_cap = 50000        # 국회 API 하루 호출 상한(로컬 안전장치)
+daily_call_cap = 150000       # 국회 API 하루 호출 상한(로컬 안전장치). 공식 한도 200000의 단위는 미확인
 
 [http.min_interval_s]
 assembly = 0.05

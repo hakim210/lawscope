@@ -1,0 +1,142 @@
+"""로컬 웹 화면 (FastAPI + Jinja2, 서버 렌더링). 127.0.0.1에서만 연다.
+
+화면: 의안 검색(M1) / 설정(키, LLM 전송 고지, 공급사). 개정 이력(M2)은 마일스톤 4에서 추가.
+DB 연결 하나를 공유하므로 요청 처리를 app.db_lock으로 직렬화한다(1인용 로컬 앱).
+"""
+
+from __future__ import annotations
+
+import io
+import tempfile
+from pathlib import Path
+
+from fastapi import FastAPI, Form, Query, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+from ..core.app import App, make_app
+from ..core.keys import KEY_SPECS
+from ..core.llm_client import NOTICE_TEXT, PROVIDER_KEY
+
+TEMPLATES = Path(__file__).parent / "templates"
+STATUS_CHOICES = ["원안가결", "수정가결", "부결", "폐기", "대안반영폐기", "수정안반영폐기", "임기만료폐기", "철회", "계류"]
+KIND_CHOICES = ["의원", "정부", "위원장"]
+
+
+def _int(v: str | None) -> int | None:
+    return int(v) if v not in (None, "") else None
+
+
+def create_app(lawscope_app: App | None = None) -> FastAPI:
+    core = lawscope_app or make_app()
+    env = Environment(loader=FileSystemLoader(str(TEMPLATES)), autoescape=select_autoescape(["html"]))
+    api = FastAPI(title="LawScope", docs_url=None, redoc_url=None)
+
+    def render(name: str, **ctx) -> HTMLResponse:
+        provider = core.config.get("llm.provider")
+        ctx.setdefault("notice_needed", not core.llm.notice_acknowledged())
+        ctx.setdefault("llm_ready", core.llm.available(provider))
+        ctx.setdefault("provider", provider)
+        return HTMLResponse(env.get_template(name).render(**ctx))
+
+    def run_search(q, from_term, to_term, from_date, to_date, top, status, kind, summary):
+        from ..bills.search import PeriodSpec, search_bills, to_date as _d
+
+        period = PeriodSpec(_int(from_term), _int(to_term), _d(from_date), _d(to_date))
+        return search_bills(core, q, period, top_n=int(top or 20), status=status or None,
+                            proposer_kind=kind or None, with_summary=bool(summary))
+
+    @api.get("/", response_class=HTMLResponse)
+    def index(request: Request, q: str = "", from_term: str = "", to_term: str = "", from_date: str = "",
+              to_date: str = "", top: str = "20", status: list[str] = Query(default=[]),
+              kind: list[str] = Query(default=[]), summary: str = ""):
+        form = dict(q=q, from_term=from_term, to_term=to_term, from_date=from_date, to_date=to_date, top=top,
+                    status=status, kind=kind, summary=summary if q else "1")
+        result, error = None, None
+        if q.strip():
+            try:
+                with core.db_lock:
+                    result = run_search(q.strip(), from_term, to_term, from_date, to_date, top, status, kind, summary)
+            except ValueError as e:
+                error = str(e)
+            except Exception as e:  # 화면에 원인을 보여 준다
+                error = f"{type(e).__name__}: {e}"
+        return render("index.html", form=form, result=result, error=error, status_choices=STATUS_CHOICES,
+                      kind_choices=KIND_CHOICES, terms=list(range(13, 23)),
+                      export_qs=str(request.url.query))
+
+    @api.get("/export")
+    def export(fmt: str, q: str, from_term: str = "", to_term: str = "", from_date: str = "", to_date: str = "",
+               top: str = "20", status: list[str] = Query(default=[]), kind: list[str] = Query(default=[]),
+               summary: str = ""):
+        from ..bills.search import COLUMNS
+        from ..core import output
+
+        with core.db_lock:
+            res = run_search(q, from_term, to_term, from_date, to_date, top, status, kind, summary)
+        rows = [r.as_display() for r in res.rows]
+        title = f"의안 검색: {q}"
+        media = {"md": "text/markdown", "csv": "text/csv", "html": "text/html",
+                 "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}[fmt]
+        if fmt == "docx":
+            with tempfile.TemporaryDirectory() as d:
+                p = output.export(rows, COLUMNS, "docx", Path(d) / "out.docx", title=title, footer=res.footer())
+                data = Path(p).read_bytes()
+        else:
+            text = output.export(rows, COLUMNS, fmt, None, title=title, footer=res.footer())
+            data = (("﻿" if fmt == "csv" else "") + text).encode("utf-8")
+        return Response(data, media_type=media,
+                        headers={"Content-Disposition": f"attachment; filename*=UTF-8''lawscope_bills.{fmt}"})
+
+    @api.get("/settings", response_class=HTMLResponse)
+    def settings(msg: str = ""):
+        with core.db_lock:
+            statuses = core.keys.status()
+            budget = core.llm.budget_status()
+        return render("settings.html", statuses=statuses, notice=NOTICE_TEXT, budget=budget, msg=msg,
+                      providers=list(PROVIDER_KEY), specs=KEY_SPECS)
+
+    @api.post("/settings/key")
+    def save_key(name: str = Form(...), value: str = Form(...)):
+        if name not in {s.name for s in KEY_SPECS} or not value.strip():
+            return RedirectResponse("/settings?msg=입력값을 확인하세요", status_code=303)
+        where = core.keys.set(name, value, backend="keyring")
+        core.__dict__.pop("assembly", None)  # 새 키로 수집기 다시 만들기
+        core.__dict__.pop("moleg", None)
+        core.llm._adapters.clear()
+        return RedirectResponse(f"/settings?msg={name} 저장({where})", status_code=303)
+
+    @api.post("/settings/ack")
+    def ack():
+        with core.db_lock:
+            core.llm.acknowledge_notice()
+        return RedirectResponse("/settings?msg=LLM 전송 고지 확인을 기록했습니다", status_code=303)
+
+    @api.post("/settings/provider")
+    def set_provider(provider: str = Form(...)):
+        if provider not in PROVIDER_KEY:
+            return RedirectResponse("/settings?msg=알 수 없는 공급사", status_code=303)
+        toml = core.config.home / "lawscope.toml"
+        lines = toml.read_text(encoding="utf-8").splitlines() if toml.exists() else []
+        out, in_llm, done = [], False, False
+        for ln in lines:
+            s = ln.strip()
+            if s.startswith("["):
+                if in_llm and not done:
+                    out.append(f'provider = "{provider}"')
+                    done = True
+                in_llm = s == "[llm]"
+            if in_llm and s.startswith("provider"):
+                out.append(f'provider = "{provider}"')
+                done = True
+                continue
+            out.append(ln)
+        if not done:
+            if not in_llm:
+                out.append("[llm]")
+            out.append(f'provider = "{provider}"')
+        toml.write_text("\n".join(out) + "\n", encoding="utf-8")
+        core.config.values["llm"]["provider"] = provider
+        return RedirectResponse(f"/settings?msg=LLM 공급사를 {provider}(으)로 바꿨습니다", status_code=303)
+
+    return api

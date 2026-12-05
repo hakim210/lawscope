@@ -17,7 +17,7 @@ import sqlite_vec
 from .embed import Encoder
 from .models import EvidenceSentence
 from .store import get_meta, set_meta
-from .tokenize_ko import fts_query, split_sentences, tokenize, tokens_for_index
+from .tokenize_ko import fts_query, hanja_to_hangul, split_sentences, tokenize, tokens_for_index
 
 
 class IndexModelMismatch(RuntimeError):
@@ -153,7 +153,7 @@ class SearchIndex:
                 for ci, (a, b) in enumerate(chunk_sentences(sents, self.chunk_max_sents, self.chunk_max_chars)):
                     text = " ".join(sents[a:b])
                     chunk_rows.append((doc_type, d.doc_key, ci, a, b, text, tokens_for_index(text), d.grp, d.day))
-                    texts.append(text)
+                    texts.append(hanja_to_hangul(text))  # 임베딩 입력만 변환
             if texts:
                 vecs = self.encoder.encode_docs(texts)
                 for row, vec in zip(chunk_rows, vecs):
@@ -228,11 +228,15 @@ class SearchIndex:
         ).fetchall())
         return [(cid, keys[cid], 1.0 - dist) for cid, dist in knn if cid in keys]
 
-    def search(self, query: str, doc_type: str, *, top_k: int = 20, filters: Filters | None = None) -> list[Hit]:
+    def encode_query(self, query: str) -> np.ndarray:
+        return self.encoder.encode_queries([query])[0]
+
+    def search(self, query: str, doc_type: str, *, top_k: int = 20, filters: Filters | None = None,
+               query_vec: np.ndarray | None = None) -> list[Hit]:
         f = filters or Filters()
         k = self.candidate_k if f.allowed_keys is None else self.candidate_k * 5
         bm = self._bm25(query, doc_type, f, k)
-        qvec = self.encoder.encode_queries([query])[0]
+        qvec = query_vec if query_vec is not None else self.encode_query(query)
         vc = self._vec(qvec, doc_type, f, k)
         if f.allowed_keys is not None:
             bm = [x for x in bm if x[1] in f.allowed_keys]
@@ -267,7 +271,8 @@ class SearchIndex:
         return hits[:top_k]
 
     # ---------- 근거 문장 ----------
-    def select_evidence(self, query: str, doc_type: str, doc_key: str, *, k: int = 2, max_chunks: int = 2) -> list[EvidenceSentence]:
+    def select_evidence(self, query: str, doc_type: str, doc_key: str, *, k: int = 2, max_chunks: int = 2,
+                        query_vec: np.ndarray | None = None) -> list[EvidenceSentence]:
         row = self.conn.execute(
             "SELECT text FROM documents WHERE doc_type=? AND doc_key=?", (doc_type, doc_key)).fetchone()
         if not row:
@@ -279,7 +284,7 @@ class SearchIndex:
             "SELECT chunk_id, sent_start, sent_end FROM chunks WHERE doc_type=? AND doc_key=? ORDER BY chunk_index",
             (doc_type, doc_key),
         ).fetchall()
-        qvec = self.encoder.encode_queries([query])[0]
+        qvec = query_vec if query_vec is not None else self.encode_query(query)
         # 문서 안에서 질의와 가까운 청크를 저장된 벡터로 고른다
         scored_chunks = []
         for cid, a, b in chunks:
@@ -293,7 +298,7 @@ class SearchIndex:
         if not idxs:
             idxs = list(range(len(sents)))
         cand = [sents[i] for i in idxs]
-        svecs = self.encoder.encode_docs(cand)
+        svecs = self.encoder.encode_docs([hanja_to_hangul(c) for c in cand])
         sem = svecs @ qvec
         qtok = set(tokenize(query))
         out = []

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}LawScope{% endblock %}</title>
+<style>
+:root{--bg:#fafaf8;--fg:#1d1d1b;--muted:#6b6b66;--line:#d9d8d2;--card:#fff;--accent:#1f4e8c;--warn:#8a5a00;--warnbg:#fff4dc;--err:#a32020}
+@media (prefers-color-scheme: dark){:root{--bg:#18191b;--fg:#e8e8e4;--muted:#a3a39c;--line:#3a3b3e;--card:#222326;--accent:#8fb4ea;--warn:#f0c46a;--warnbg:#3a3020;--err:#ff8a8a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:15px;line-height:1.55}
+header{display:flex;gap:20px;align-items:baseline;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--card)}
+header .brand{font-weight:700;font-size:18px}
+header nav a{color:var(--muted);text-decoration:none;margin-right:14px}
+header nav a.on{color:var(--fg);font-weight:600}
+main{padding:16px 20px;max-width:1500px;margin:0 auto}
+a{color:var(--accent)}
+.banner{background:var(--warnbg);color:var(--warn);border:1px solid var(--line);padding:8px 12px;border-radius:6px;margin-bottom:12px}
+.error{color:var(--err)}
+form.search{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+form.search .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+input[type=text],input[type=date],input[type=number],input[type=password],select{padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--fg);font:inherit}
+input.q{flex:1;min-width:280px;font-size:16px}
+button{padding:7px 16px;border:0;border-radius:5px;background:var(--accent);color:#fff;font:inherit;cursor:pointer}
+fieldset{border:1px solid var(--line);border-radius:6px;padding:4px 10px}
+legend{color:var(--muted);font-size:13px}
+.meta{color:var(--muted);font-size:13px;margin:10px 0}
+table{border-collapse:collapse;width:100%;background:var(--card)}
+th,td{border:1px solid var(--line);padding:6px 8px;vertical-align:top;text-align:left}
+th{background:var(--bg);font-size:13px;white-space:nowrap;position:sticky;top:0}
+td.num{white-space:nowrap}
+td.ev{font-size:13px;color:var(--muted);min-width:260px}
+td.sum{min-width:260px}
+.note{color:var(--warn);font-size:12px}
+.wrap{overflow-x:auto}
+footer{color:var(--muted);font-size:12px;margin-top:14px}
+@media (max-width:700px){main{padding:12px 16px}header{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">LawScope</span>
+  <nav>
+    <a href="/" class="{{ 'on' if active=='bills' }}">의안 검색</a>
+    <a class="" title="마일스톤 4에서 추가" style="opacity:.5">개정 이력(준비 중)</a>
+    <a href="/settings" class="{{ 'on' if active=='settings' }}">설정</a>
+  </nav>
+</header>
+<main>
+{% if notice_needed %}<div class="banner">LLM 요약을 쓰려면 <a href="/settings">설정</a>에서 전송 고지를 확인해 주세요. (검색·근거 문장은 확인 없이도 동작합니다)</div>{% endif %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

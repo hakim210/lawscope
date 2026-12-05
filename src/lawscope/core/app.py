@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass, field
 from functools import cached_property
 
@@ -19,6 +20,11 @@ class App:
     _extra: dict = field(default_factory=dict)
 
     @cached_property
+    def db_lock(self) -> threading.RLock:
+        """DB 연결 하나를 여러 스레드가 쓰므로 모든 쓰기를 이 잠금으로 직렬화한다."""
+        return threading.RLock()
+
+    @cached_property
     def db(self):
         return open_db(self.config.db_path)
 
@@ -34,11 +40,16 @@ class App:
             timeout_s=float(self.config.get("http.timeout_s")),
             max_retries=int(self.config.get("http.max_retries")),
             min_interval_s=self.config.get("http.min_interval_s"),
+            db_lock=self.db_lock,
         )
 
     @cached_property
     def llm(self) -> LLMClient:
-        return LLMClient(self.db, self.config.logs_dir, self.config.get("llm"), self.keys.get)
+        return LLMClient(self.db, self.config.logs_dir, self.config.get("llm"), self.keys.get, lock=self.db_lock)
+
+    @property
+    def llm_lock(self):
+        return self.db_lock
 
     @cached_property
     def assembly(self):
@@ -58,7 +69,13 @@ class App:
         from .search import SearchIndex
 
         name = model or self.config.get("embedding.korean_model")
-        enc = get_encoder(name, self.config.get("embedding.device"), int(self.config.get("embedding.batch_size")))
+        onnx_dir = self.config.get("embedding.onnx_dir")
+        if onnx_dir:
+            from pathlib import Path
+
+            onnx_dir = Path(onnx_dir) if Path(onnx_dir).is_absolute() else self.config.home / onnx_dir
+        enc = get_encoder(name, self.config.get("embedding.device"), int(self.config.get("embedding.batch_size")),
+                          onnx_dir=onnx_dir, backend=self.config.get("embedding.backend", "auto"))
         s = self.config.get("search")
         return SearchIndex(self.db, enc, rrf_k=s["rrf_k"], candidate_k=s["candidate_k"],
                            chunk_max_sents=s["chunk_max_sents"], chunk_max_chars=s["chunk_max_chars"])

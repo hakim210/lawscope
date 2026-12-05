@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
@@ -175,6 +176,7 @@ class LLMClient:
         key_getter: Callable[[str], str | None],
         adapter_factories: dict[str, Callable[[str], ProviderAdapter]] | None = None,
         now: Callable[[], datetime] = datetime.now,
+        lock: threading.RLock | None = None,
     ):
         self.conn = conn
         self.logs_dir = Path(logs_dir)
@@ -183,10 +185,12 @@ class LLMClient:
         self.factories = adapter_factories or ADAPTERS
         self._adapters: dict[str, ProviderAdapter] = {}
         self._now = now
+        self.lock = lock or threading.RLock()  # 여러 스레드에서 요약을 만들 때 DB 접근 직렬화
 
     # ---- 고지 ----
     def notice_acknowledged(self) -> bool:
-        return get_meta(self.conn, "llm_notice_ack") is not None
+        with self.lock:
+            return get_meta(self.conn, "llm_notice_ack") is not None
 
     def acknowledge_notice(self) -> None:
         set_meta(self.conn, "llm_notice_ack", self._now().isoformat(timespec="seconds"))
@@ -194,7 +198,8 @@ class LLMClient:
     # ---- 예산 ----
     def budget_status(self) -> BudgetStatus:
         month = self._now().strftime("%Y-%m")
-        row = self.conn.execute("SELECT COALESCE(SUM(cost_usd),0) FROM llm_log WHERE month=?", (month,)).fetchone()
+        with self.lock:
+            row = self.conn.execute("SELECT COALESCE(SUM(cost_usd),0) FROM llm_log WHERE month=?", (month,)).fetchone()
         return BudgetStatus(month, float(row[0]), float(self.cfg.get("monthly_budget_usd", 20.0)))
 
     def _price(self, model: str) -> tuple[float, float]:
@@ -214,6 +219,10 @@ class LLMClient:
         return bool(self.key_getter(PROVIDER_KEY[provider]))
 
     def _adapter(self, provider: str) -> ProviderAdapter:
+        with self.lock:
+            return self._adapter_locked(provider)
+
+    def _adapter_locked(self, provider: str) -> ProviderAdapter:
         if provider not in self._adapters:
             if provider not in self.factories:
                 raise LLMUnavailable(f"지원하지 않는 공급사: {provider}")
@@ -279,6 +288,20 @@ class LLMClient:
                                       "output_tokens": reply.output_tokens, "stop_reason": reply.stop_reason}
             record["cost_usd"] = cost
             path.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+            self.lock.acquire()
+            try:
+                self._insert_log(log_id, record, now, provider, model, purpose, system, user, reply, cost, ok, path)
+            finally:
+                self.lock.release()
+
+        after = self.budget_status()
+        return LLMResult(
+            text=reply.text, provider=provider, model=model, input_tokens=reply.input_tokens,
+            output_tokens=reply.output_tokens, cost_usd=cost, log_id=log_id,
+            budget_warning=after.ratio >= float(self.cfg.get("warn_ratio", 0.8)),
+        )
+
+    def _insert_log(self, log_id, record, now, provider, model, purpose, system, user, reply, cost, ok, path) -> None:
             self.conn.execute(
                 """INSERT INTO llm_log(id, ts, month, provider, model, purpose, input_chars, output_chars,
                      input_tokens, output_tokens, cost_usd, ok, request_path) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
@@ -287,10 +310,3 @@ class LLMClient:
                  reply.output_tokens if reply else None, cost, int(ok), str(path)),
             )
             self.conn.commit()
-
-        after = self.budget_status()
-        return LLMResult(
-            text=reply.text, provider=provider, model=model, input_tokens=reply.input_tokens,
-            output_tokens=reply.output_tokens, cost_usd=cost, log_id=log_id,
-            budget_warning=after.ratio >= float(self.cfg.get("warn_ratio", 0.8)),
-        )

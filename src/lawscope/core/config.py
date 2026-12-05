@@ -21,8 +21,9 @@ DEFAULTS: dict[str, Any] = {
         # provider별 최소 호출 간격(초). 공식 한도가 미확인이므로 보수적으로 둔다.
         "min_interval_s": {"assembly": 0.05, "moleg": 0.2, "default": 0.2},
     },
-    "assembly": {"daily_call_cap": 50000},
-    "embedding": {"korean_model": "snowflake-ko", "device": "auto", "batch_size": 32},
+    "assembly": {"daily_call_cap": 150000, "workers": 4},
+    "embedding": {"korean_model": "snowflake-ko", "device": "auto", "batch_size": 32,
+                  "backend": "auto", "onnx_dir": "data/onnx/snowflake-ko-int8"},
     "search": {"rrf_k": 60, "candidate_k": 200, "chunk_max_chars": 1200, "chunk_max_sents": 5},
     "llm": {
         "provider": "anthropic",

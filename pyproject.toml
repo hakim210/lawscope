@@ -23,6 +23,11 @@ dependencies = [
   "anthropic>=1.0",
   "openai>=1.40",
   "google-genai>=1.0",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "python-multipart>=0.0.9",
+  "onnxruntime>=1.18",
+  "tokenizers>=0.19",
 ]
 
 [project.optional-dependencies]
@@ -36,7 +41,7 @@ lawscope = "lawscope.cli:app"
 where = ["src"]
 
 [tool.setuptools.package-data]
-lawscope = ["data/*.txt", "data/*.toml"]
+lawscope = ["data/*.txt", "data/*.tsv", "data/*.toml", "web/templates/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -31,3 +31,4 @@ Thumbs.db
 eval/answers/
 lawscope.toml
 dist/
+eval/results/eval_*

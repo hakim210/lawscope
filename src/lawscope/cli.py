@@ -105,10 +105,106 @@ def doctor():
     raise typer.Exit(0 if ok else 1)
 
 
+bills_app = typer.Typer(help="M1 의안 수집·검색", no_args_is_help=True)
+app.add_typer(bills_app, name="bills")
+
+
+@bills_app.command("sync")
+def bills_sync(
+    term: str = typer.Option("13-22", help="수집할 대수 범위, 예: 13-22, 21"),
+    no_index: bool = typer.Option(False, "--no-index", help="색인은 건너뛰기"),
+    reindex: bool = typer.Option(False, "--reindex", help="해당 대수를 모두 다시 색인"),
+):
+    """국회 API에서 법률안·제안이유를 수집하고 색인한다(증분: 이미 받은 것은 건너뜀)."""
+    from .bills.search import parse_term_range
+    from .bills.sync import sync_bills
+
+    lo, hi = parse_term_range(term)
+    a = make_app()
+    r = sync_bills(a, list(range(lo, hi + 1)), index=not no_index, reindex=reindex, log=lambda m: console.print(m))
+    console.print(f"완료: 법률안 {r.bills}건, 제안이유 신규 {r.summaries_fetched}건(없음 {r.summaries_missing}), "
+                  f"대안 연결 {r.alt_links}건, 색인 {r.indexed_docs}건, {r.seconds:.0f}초")
+    if r.stopped_reason:
+        console.print(f"[yellow]{r.stopped_reason}[/yellow]")
+
+
+@bills_app.command("search")
+def bills_search(
+    query: str = typer.Argument(..., help="찾을 내용(예: 여성 비례대표후보 순번)"),
+    from_term: int = typer.Option(None, "--from-term", help="시작 대수"),
+    to_term: int = typer.Option(None, "--to-term", help="끝 대수"),
+    from_date: str = typer.Option(None, "--from-date", help="제안일 시작(YYYY-MM-DD)"),
+    to_date: str = typer.Option(None, "--to-date", help="제안일 끝(YYYY-MM-DD)"),
+    top: int = typer.Option(20, "--top", help="상위 N건"),
+    status: list[str] = typer.Option(None, "--status", help="처리상태(원안가결, 수정가결, 대안반영폐기, 임기만료폐기, 계류 …), 여러 번 지정 가능"),
+    proposer: list[str] = typer.Option(None, "--proposer", help="발의자 유형: 위원장 | 정부 | 의원"),
+    fmt: str = typer.Option("terminal", "--format", help="terminal | md | csv | html | docx"),
+    out: str = typer.Option(None, "--out", help="저장 파일 경로"),
+    no_summary: bool = typer.Option(False, "--no-summary", help="LLM 요약 생략"),
+):
+    """주제·내용으로 의안을 검색해 표로 보여 준다. 대수와 날짜를 함께 주면 교집합."""
+    from pathlib import Path
+
+    from .bills.search import COLUMNS, PeriodSpec, search_bills, to_date as _d
+    from .core import output
+
+    a = make_app()
+    period = PeriodSpec(from_term, to_term, _d(from_date), _d(to_date))
+    res = search_bills(a, query, period, top_n=top, status=status or None, proposer_kind=proposer or None,
+                       with_summary=not no_summary)
+    rows = [r.as_display() for r in res.rows]
+    path = Path(out) if out else None
+    if fmt == "terminal" and path is None:
+        output.export(rows, COLUMNS, "terminal", title=f"의안 검색: {query}", footer=res.footer())
+    else:
+        written = output.export(rows, COLUMNS, fmt if fmt != "terminal" else "md", path, title=f"의안 검색: {query}",
+                                footer=res.footer())
+        console.print(f"저장: {written}" if path else written)
+
+
+eval_app = typer.Typer(help="평가", no_args_is_help=True)
+app.add_typer(eval_app, name="eval")
+
+
+@eval_app.command("run")
+def eval_run(
+    answers: str = typer.Option("eval/answers", help="정답 파일 폴더"),
+    no_summary: bool = typer.Option(False, "--no-summary", help="LLM 요약 없이 측정"),
+):
+    """정답 파일(eval/README.md 형식)과 도구 결과를 비교해 표로 출력한다."""
+    from pathlib import Path
+
+    from .core import output
+    from .evaluation import run_eval, write_report
+
+    a = make_app()
+    adir = Path(answers)
+    if not (adir / "topics.csv").exists():
+        console.print(f"[yellow]{adir / 'topics.csv'}가 없습니다. eval/templates/의 양식을 복사해 채워 주세요(eval/README.md).[/yellow]")
+        raise typer.Exit(1)
+    results = run_eval(a, adir, with_summary=not no_summary)
+    rows = [{"t": r.topic_id, "m": r.module, "q": r.query, "x": ", ".join(f"{k} {v}" for k, v in r.measured.items()),
+             "s": f"{r.seconds:.1f}", "v": r.verdict, "n": r.note} for r in results]
+    output.export(rows, [("t", "주제"), ("m", "모듈"), ("q", "질의"), ("x", "측정"), ("s", "소요(초)"), ("v", "판정"),
+                         ("n", "비고")], "terminal", title="평가 결과")
+    console.print(f"저장: {write_report(results, a.config.home / 'eval' / 'results')}")
+
+
 @app.command()
-def bills():
-    """(마일스톤 3) 의안 검색."""
-    console.print("의안 검색(M1)은 마일스톤 3에서 구현됩니다.")
+def web(port: int = typer.Option(8765, help="포트"), no_browser: bool = typer.Option(False, "--no-browser")):
+    """웹 화면을 연다(이 PC에서만 접속: 127.0.0.1)."""
+    import threading
+    import webbrowser
+
+    import uvicorn
+
+    from .web.app import create_app
+
+    url = f"http://127.0.0.1:{port}/"
+    if not no_browser:
+        threading.Timer(1.5, lambda: webbrowser.open(url)).start()
+    console.print(f"LawScope 웹 화면: {url}  (끝내려면 Ctrl+C)")
+    uvicorn.run(create_app(), host="127.0.0.1", port=port, log_level="warning")
 
 
 @app.command()
