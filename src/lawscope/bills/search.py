@@ -96,7 +96,10 @@ class BillSearchResult:
         lines += self.warnings
         lines.append(f"출처: 국회 열린국회정보 OpenAPI(TVBPMBILL11, BPMBILLSUMMARY, ALLBILLV2, nzmimeepazxkubdpn, TVBPMCONFINFO). "
                      f"수집 기준: {self.data_as_of or '미확인'}")
-        lines.append("요약은 LLM이 제안이유 원문으로 생성한 것이며, 근거 문장은 원문에서 그대로 발췌한 것입니다.")
+        if any(r.summary.value for r in self.rows):
+            lines.append("요약은 LLM이 제안이유 원문으로 생성한 것이며, 근거 문장은 원문에서 그대로 발췌한 것입니다.")
+        else:
+            lines.append("근거 문장은 제안이유 원문에서 그대로 발췌한 것입니다.")
         return lines
 
 
