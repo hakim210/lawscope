@@ -3,7 +3,7 @@
 국회 의안을 **내용으로** 찾고(M1), 법 조항의 **개정 이력과 근거 의안**을 추적하는(M2) 도구입니다.
 해외 법령 검색(M3)은 M1·M2 데모 이후에 추가합니다. 설계는 `docs/PLAN.md`, API 조사는 `docs/api_notes.md`를 보세요.
 
-> 현재 상태: **마일스톤 2 (공통 기반 core)**. 의안 검색·개정 이력 명령은 마일스톤 3·4에서 구현됩니다.
+> 현재 상태: **마일스톤 3 완료 (M1 의안 검색)**. 개정 이력(M2)은 마일스톤 4에서 구현됩니다.
 
 ## 설치 (Windows, PowerShell, 개발용)
 
@@ -39,6 +39,21 @@ lawscope setup --check  # 점검만
 ```powershell
 lawscope doctor
 ```
+
+## 의안 검색 (M1)
+
+**웹 화면**: 프로젝트 폴더의 `LawScope_실행.bat`을 더블클릭하면 브라우저가 열립니다(검은 창을 닫으면 종료).
+
+```powershell
+lawscope bills sync --term 13-22      # 의안 목록·제안이유 수집과 색인 (처음 약 2시간, 이후 변경분만)
+lawscope bills status --watch         # 수집·색인 진행률
+lawscope bills search "여성 비례대표후보 순번" --from-term 13 --to-term 21
+lawscope bills search "선거운동" --from-date 2000-01-01 --to-date 2020-12-31 --format csv --out 결과.csv
+lawscope index convert                # (int8 도입 전에 만든 색인만) 벡터를 int8로 바꿔 DB 크기 축소
+lawscope eval run                     # eval/answers/의 정답과 비교 (eval/README.md)
+```
+
+LLM 요약을 쓰려면 처음 한 번 고지를 확인해야 합니다(웹 화면 **설정** 또는 `lawscope setup`).
 
 ## 테스트
 
