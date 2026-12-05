@@ -360,8 +360,11 @@ def gather(ctx: _Ctx, code: str) -> tuple[CountryResult, list[Candidate]]:
     if keep:
         dv = ctx.enc.encode_docs([(c.heading + "\n" + c.text)[:TEXT_FOR_EMBED] for c in keep])
         for s in ctx.plan.subtopics:
-            qv = ctx.enc.encode_queries(["; ".join(subq[s.id])])[0]
-            sims = dv @ qv
+            # 검색어마다 따로 유사도를 구해 가장 높은 값을 쓴다(여러 검색어를 이어 붙이면 유사도가 낮아짐)
+            # 짧은 낱말(예: 任期)만으로는 유사도가 낮다 → 핵심어를 붙인 문장형 질의도 함께 본다(예: 'Chief Electoral Officer term')
+            qtexts = subq[s.id][:3] + [f"{anchors[0]} {q}" for q in subq[s.id][:3] if anchors and anchors[0] not in q]
+            qv = ctx.enc.encode_queries(qtexts)
+            sims = (dv @ qv.T).max(axis=1)
             for c, v in zip(keep, sims):
                 c.scores[s.id] = float(v) + (0.03 if s.id in c.hit_subtopics else 0.0)
             cr.best_scores[s.id] = float(max(sims)) if len(sims) else 0.0
@@ -369,7 +372,7 @@ def gather(ctx: _Ctx, code: str) -> tuple[CountryResult, list[Candidate]]:
     return cr, keep
 
 
-_PARA = re.compile(r"\(\w{1,4}\)|[０-９\d]{1,3}|[一二三四五六七八九十]{1,3}|[a-z]\)|\d{1,3}\.")
+_PARA = re.compile(r"\(\w{1,4}\)|[０-９]{1,3}|[一二三四五六七八九十]{1,3}|[a-z]\)|\d{1,3}\.")  # 맨 아라비아 숫자는 조 번호와 헷갈려 받지 않음
 SELECT_SYSTEM = """You select which candidate provisions of one country's legislation answer a sub-question.
 Return ONLY JSON: {"selected": [{"id": "<candidate id>", "paragraphs": ["<paragraph label exactly as printed, e.g. (1) or ２ or (a)>"]}], "none": <true|false>}
 Select only provisions that directly regulate the sub-question (usually 1-3). If none does, return {"selected": [], "none": true}.
