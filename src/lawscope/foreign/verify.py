@@ -23,7 +23,15 @@ _DE = {"zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "sechs": 6, "sieben": 7, "ac
        "zwölf": 12, "zwanzig": 20, "dreißig": 30, "hundert": 100}
 _FR = {"deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8, "neuf": 9, "dix": 10, "onze": 11,
        "douze": 12, "quinze": 15, "vingt": 20, "trente": 30, "cent": 100}
+# 서수(eighth day → 8일째)
+_EN.update({"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9,
+            "tenth": 10, "eleventh": 11, "twelfth": 12, "fifteenth": 15, "twentieth": 20, "thirtieth": 30})
+_DE.update({"ersten": 1, "erste": 1, "zweiten": 2, "zweite": 2, "dritten": 3, "dritte": 3, "vierten": 4, "fünften": 5,
+            "sechsten": 6, "siebten": 7, "achten": 8, "neunten": 9, "zehnten": 10})
+_FR.update({"premier": 1, "première": 1, "deuxième": 2, "second": 2, "troisième": 3, "quatrième": 4, "cinquième": 5,
+            "sixième": 6, "septième": 7, "huitième": 8, "neuvième": 9, "dixième": 10, "quinzième": 15, "trentième": 30})
 _WORDS = {"en": _EN, "de": _DE, "fr": _FR}
+SMALL_WORD_MAX = 10  # 원문이 낱말·한자로 쓴 10 이하의 수는 번역에 숫자로 없어도 경고하지 않는다(예: 一の投票区 → 하나의 투표구)
 _FULLWIDTH = str.maketrans("０１２３４５６７８９", "0123456789")
 
 
@@ -78,15 +86,23 @@ def numbers(text: str, *, kanji: bool = False, english: bool = False, dot_thousa
 
 
 def check(original: str, translation: str, lang: str) -> list[str]:
-    """경고 문구 목록(없으면 빈 목록)."""
-    src = set(numbers(original, kanji=lang == "ja", dot_thousands=lang in ("de", "fr"), words=_WORDS.get(lang)))
+    """경고 문구 목록(없으면 빈 목록).
+
+    - 원문에 아라비아 숫자로 쓴 수와 낱말·한자로 쓴 11 이상의 수는 번역에 있어야 한다(없으면 누락·오역 의심).
+    - 원문이 낱말·한자로 쓴 10 이하의 수(一, two, eighth …)는 번역이 '하나의'처럼 글로 옮길 수 있어 요구하지 않는다.
+    - 번역에 있는 수는 원문에 (숫자든 낱말이든) 있어야 한다(없으면 오역 의심).
+    """
+    dot = lang in ("de", "fr")
+    digits = set(numbers(original, dot_thousands=dot))
+    with_words = set(numbers(original, kanji=lang == "ja", dot_thousands=dot, words=_WORDS.get(lang)))
+    word_only = with_words - digits
+    required = digits | {n for n in word_only if not n.isdigit() or int(n) > SMALL_WORD_MAX}
     dst = set(numbers(translation))
-    # 개수는 비교하지 않는다(번역이 '같은 항'을 반복해 쓰는 일이 잦아 오탐이 많음). 어떤 숫자가 있고 없는지만 본다.
-    missing = sorted(src - dst, key=lambda x: (len(x), x))
-    extra = sorted(dst - src, key=lambda x: (len(x), x))
+    missing = sorted(required - dst, key=lambda x: (len(x), x))
+    extra = sorted(dst - with_words, key=lambda x: (len(x), x))
     out = []
     if missing:
-        out.append("⚠ 원문의 숫자가 번역에 없음: " + ", ".join(dict.fromkeys(missing)))
+        out.append("⚠ 숫자 대조: 원문의 " + ", ".join(dict.fromkeys(missing)) + "이(가) 번역에 보이지 않습니다 — 번역 누락·오역인지 원문과 비교해 보세요")
     if extra:
-        out.append("⚠ 번역에 원문에 없는 숫자: " + ", ".join(dict.fromkeys(extra)))
+        out.append("⚠ 숫자 대조: 번역의 " + ", ".join(dict.fromkeys(extra)) + "이(가) 원문에 없습니다 — 오역인지 원문과 비교해 보세요")
     return out

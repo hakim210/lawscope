@@ -261,3 +261,16 @@ def test_excerpt_keeps_relevant_lines():
     ex = excerpt(text, ["deep fake"], 300)
     assert ex.startswith("Article 3") and "deep fake" in ex and "…" in ex and len(ex) <= 400
     assert excerpt("short", ["x"]) == "short"
+
+
+def test_verify_word_numbers_no_false_alarms():
+    # 일본: 一の投票区 → '하나의 투표구' (10 이하 한자 수는 숫자로 없어도 됨)
+    assert check("４　同一の政党は、一の投票区において、二人以上を選任できない。", "4 동일한 정당은 하나의 투표구에서 2인 이상을 선임할 수 없다.", "ja") == []
+    # 캐나다: eighth day → 8일째 (서수)
+    assert check("(3) Before the eighth day after the issue of the writ", "(3) 선거명령서 발부일부터 8일째 되는 날 전에는", "en") == []
+    # 실제 오역은 잡는다: 三年 → 5년
+    w = check("９　委員の任期は、三年とする。", "9 위원의 임기는 5년으로 한다.", "ja")
+    assert w and "5" in w[0] and "원문에 없습니다" in w[0]
+    # 11 이상의 한자 수는 번역에 있어야 한다
+    assert check("百五十センチメートル", "150센티미터", "ja") == []
+    assert check("百五十センチメートル", "15센티미터", "ja")
