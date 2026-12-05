@@ -20,7 +20,7 @@ Given a research question in Korean, return ONLY a JSON object (no prose, no cod
  "subtopics": [{"id": "S1", "ko": "<short Korean label>"}, ...],          // 2-6 sub-questions; keep the user's own split if given
  "countries": {
    "<code>": {
-     "anchors": ["<core term>", ...],                                   // 1-3 names of the institution/subject itself, exactly as the statutes write it
+     "anchors": ["<plain base term of concept 1>", "<plain base term of concept 2>", "<narrower term>", ...],                                   // 1-4 core terms exactly as that country's statutes write them: at least one for EACH distinct concept in the question, and always the plain base term of each concept as statutes define it (e.g. "artificial intelligence" AND "electioneering communication"); avoid generic words such as "Commissioner" alone
      "queries": {"S1": ["<keyword phrase>", "<keyword phrase>"], ...},    // 2-3 per subtopic, IN THE COUNTRY'S LANGUAGE
      "laws": [{"name": "<official title in that language>", "citation": "<official citation if known>"}]  // 0-3 most relevant statutes or the constitution
    }, ...
@@ -29,7 +29,10 @@ Given a research question in Korean, return ONLY a JSON object (no prose, no cod
 Rules for queries: each is 1-2 words (at most 3) of statutory vocabulary that would literally appear on ONE line of the provision
 (a full-text keyword search requires all words on the same line). Prefer the institution's official name in that country
 (e.g. "Chief Electoral Officer", "Bundeswahlleiter", "中央選挙管理会"). Japanese queries must be a single word (no spaces).
-For "laws" name the statute(s) most likely to contain the answer; for France name the Code (e.g. "Code électoral") or
+If the function is shared by several bodies, or performed by temporary bodies set up only for elections, include each body's name in
+"anchors" and its statute in "laws". The FIRST anchors must be the plain base terms of each concept exactly as statutes define them (e.g. "artificial intelligence",
+not "deceptive AI"). For "laws" name, for EACH concept, the main statute that defines or regulates it (e.g. both an AI statute
+and an election statute); for France name the Code (e.g. "Code électoral") or
 "Constitution du 4 octobre 1958"; for the US constitution use "Constitution of the United States". Do not invent statutes.
 For the UK give citations like "2000 c. 41"; for the US give "52 U.S.C. 30106" style citations when known."""
 

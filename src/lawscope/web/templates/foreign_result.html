@@ -30,7 +30,7 @@
     {% if cr.status == '오류' %}<p class="error">오류: {{ cr.error }}</p>{% else %}
     {% if cr.rejected_laws %}<p class="meta">LLM이 제안했으나 global-law에서 확인되지 않아 제외: {{ cr.rejected_laws|join(', ') }}</p>{% endif %}
     {% for s in res.plan.subtopics %}{% set sr = cr.subs.get(s.id) %}
-      <h4 style="margin:12px 0 4px">{{ s.ko }} — {{ sr.status if sr else '오류' }}</h4>
+      <h4 style="margin:12px 0 4px">{{ s.ko }} — {{ sr.label if sr else '오류' }}</h4>
       {% if sr and sr.note %}<div class="meta">{{ sr.note }}</div>{% endif %}
       {% for ch in (sr.chosen if sr else []) %}
         <div style="margin:6px 0 10px">
@@ -39,6 +39,7 @@
           {% if ch.cand.last_change %}<span class="meta">· 마지막 개정 반영 {{ ch.cand.last_change }}</span>{% endif %}
           {% for w in ch.warnings %}<div class="note">{{ w }}</div>{% endfor %}
           <div class="diff" style="border-color:var(--accent)">{{ ch.translation or ch.translation_note or '번역 없음' }}</div>
+          {% if ch.translation and ch.translation_note %}<div class="meta">{{ ch.translation_note }}</div>{% endif %}
           <details><summary>원문</summary><div class="diff">{{ ch.cand.text }}</div></details>
         </div>
       {% endfor %}

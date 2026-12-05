@@ -178,6 +178,19 @@ class GlobalLawClient:
                 return ActHit(r["path"][: -len("/index.md")], r.get("title") or r.get("heading"))
         return None
 
+    def find_act_by_citation(self, citation: str, prefix: str) -> ActHit | None:
+        """인용 번호(예: '2024/1689')가 제목에 있는 법령. 개정 법령('amending …')은 제외."""
+        num = re.search(r"\d{4}/\d+|\d+/\d{4}", citation or "")
+        if not num:
+            return None
+        res = self.search(num.group(0), prefix, max_results=10)
+        for a in res.acts:
+            t = (a.title or "")
+            head = t.split(num.group(0))[0].lower()
+            if num.group(0) in t and "amending" not in head:
+                return ActHit(a.path, a.title)
+        return None
+
     def read(self, paths: list[str], max_chars: int = 100000, *, full: bool = False) -> tuple[list[Provision], list[str]]:
         """조문 여러 개를 읽는다(한 번에 최대 20개, 응답당 최대 max_chars자).
 

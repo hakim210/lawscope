@@ -37,8 +37,10 @@ MAX_CANDIDATES = 90
 FULL_ACT_MAX = 400  # 이 이하 조문 수의 확인된 법령은 전체 조문을 후보로
 TEXT_FOR_EMBED = 1800
 TEXT_FOR_SELECT = 1400
+_DEF_HEAD = re.compile(r"definition|interpretation|begriffsbestimmung|définition|定義|meaning of", re.I)
+DEF_FORMS = {"en": "{a} means", "de": "{a} im Sinne", "fr": "{a} désigne", "ja": "{a}とは"}
 TRANSLATE_MAX = 6000  # 이보다 긴 조문은 앞부분만 번역(표시)
-SLOW_PREFIXES = {"france/national/acts/codes", "united-states/federal/usc"}
+SLOW_PREFIXES = {"france/national/acts/codes"}
 
 
 @dataclass
@@ -64,14 +66,21 @@ class Chosen:
     warnings: list[str] = field(default_factory=list)
 
 
+STATUS_LABEL = {"있음": "해당 조문 있음", "없음": "없음", "오류": "오류", "후보": "후보(확정 아님)"}
+
+
 @dataclass
 class SubResult:
-    status: str  # 정상 | 없음 | 오류 | 후보
+    status: str  # 있음 | 없음 | 오류 | 후보
     chosen: list[Chosen] = field(default_factory=list)
     note: str = ""
 
+    @property
+    def label(self) -> str:
+        return STATUS_LABEL.get(self.status, self.status)
+
     def cell(self) -> str:
-        if self.status in ("정상", "후보") and self.chosen:
+        if self.status in ("있음", "후보") and self.chosen:
             labels = ", ".join(c.cand.label + ("".join(c.paragraphs) if c.paragraphs else "") for c in self.chosen)
             return labels + (" (후보)" if self.status == "후보" else "")
         return self.status
@@ -157,6 +166,19 @@ def _us_citation_path(citation: str) -> str | None:
     if not m:
         return None
     return f"united-states/federal/usc/title-{m.group(1)}" + (f"/{m.group(2)}.md" if m.group(2) else "")
+
+
+def _complete(app, purpose: str, system: str, user: str, **kw):
+    """LLM 호출. 공급사 요청 한도(429) 오류면 20초·40초 기다렸다 두 번까지 다시 시도한다."""
+    for attempt in range(3):
+        try:
+            return app.llm.complete(purpose, system, user, **kw)
+        except Exception as e:
+            msg = str(e)
+            if attempt < 2 and ("429" in msg or "RESOURCE_EXHAUSTED" in msg or "rate" in msg.lower()):
+                time.sleep(20 * (attempt + 1))
+                continue
+            raise
 
 
 def _q1(app, sql: str, args: tuple):
@@ -250,7 +272,7 @@ def gather(ctx: _Ctx, code: str) -> tuple[CountryResult, list[Candidate]]:
                 found = (p, title or name)
         if not found:
             for pre in country.prefixes:
-                hit = ctx.gl.find_act(name, pre)
+                hit = ctx.gl.find_act(name, pre) or ctx.gl.find_act_by_citation(f"{name} {cit}", pre)
                 if hit:
                     found = (hit.path, hit.title or name)
                     break
@@ -286,8 +308,9 @@ def gather(ctx: _Ctx, code: str) -> tuple[CountryResult, list[Candidate]]:
         elif rows:
             hv = ctx.enc.encode_docs([h or path.rsplit("/", 1)[-1] for path, h in rows])
             for sid, qs in subq.items():
-                qv = ctx.enc.encode_queries(["; ".join(qs)])[0]
-                for i in np.argsort(-(hv @ qv))[:12]:
+                qtexts = qs[:3] + [f"{anchors[0]} {q}" for q in qs[:3] if anchors and anchors[0] not in q]
+                sims = (hv @ ctx.enc.encode_queries(qtexts).T).max(axis=1)
+                for i in np.argsort(-sims)[:20]:
                     add(rows[i][0], rows[i][1], sid)
         for anchor in anchors:  # 핵심어가 나오는 조문은 모든 하위 항목의 후보
             res = _search(ctx, cr, anchor, act, 40)
@@ -300,7 +323,8 @@ def gather(ctx: _Ctx, code: str) -> tuple[CountryResult, list[Candidate]]:
                     add(path, "", sid)
 
     # 3) 넓은 검색: 핵심어로 다른 법령도 찾기(일반 낱말 검색은 무관한 법령을 끌어오므로 쓰지 않음)
-    wide_terms = anchors or [qs[0] for qs in subq.values()][:2]
+    wide_terms = (anchors or [qs[0] for qs in subq.values()][:2])[:4]
+    per_term_acts: dict[str, dict[str, int]] = {}
     for term in wide_terms:
         for pre in country.prefixes:
             if confirmed and pre in SLOW_PREFIXES:
@@ -308,9 +332,12 @@ def gather(ctx: _Ctx, code: str) -> tuple[CountryResult, list[Candidate]]:
             res = _search(ctx, cr, term, pre, 20)
             if not res:
                 continue
+            counts = per_term_acts.setdefault(term, {})
             for path, _ in res.lines:
                 add(path, "")
+                counts[act_of(path)] = counts.get(act_of(path), 0) + 1
             for a in res.acts:
+                counts[a.path] = counts.get(a.path, 0) + max(1, a.matching)
                 if a.title:
                     cr.acts.setdefault(a.path, a.title)
                 for b in a.best[:2]:
@@ -318,12 +345,40 @@ def gather(ctx: _Ctx, code: str) -> tuple[CountryResult, list[Candidate]]:
     if ctx.progress:
         ctx.progress(f"{country.name_ko}: 검색", 1, 3)
 
+    # 정의를 묻는 하위 항목: 기본 용어를 그 나라 말의 '정의하는 표현'으로 직접 검색(예: "artificial intelligence means")
+    def_sids0 = [s.id for s in ctx.plan.subtopics if any(k in s.ko for k in ("정의", "개념", "뜻"))]
+    if def_sids0 and anchors:
+        form = DEF_FORMS.get(country.lang, "{a}")
+        for a in anchors[:2]:
+            for pre in country.prefixes:
+                if pre in SLOW_PREFIXES:
+                    continue
+                res = _search(ctx, cr, form.format(a=a), pre, 20)
+                for path, _ in (res.lines if res else []):
+                    for sid in def_sids0:
+                        add(path, "", sid)
+                    per_term_acts.setdefault("def:" + a, {}).setdefault(act_of(path), 0)
+                    per_term_acts["def:" + a][act_of(path)] += 1
+
     # 후보 상한: 확인된 법령 + 넓은 검색에서 적중이 많은 법령 상위 3개
     act_hits: dict[str, int] = {}
     for c in cands.values():
         if c.act_path not in confirmed:
             act_hits[c.act_path] = act_hits.get(c.act_path, 0) + max(1, len(c.hit_subtopics))
-    top_other = set(sorted(act_hits, key=lambda a: -act_hits[a])[:3 if anchors else 2])
+    top_other = set(sorted(act_hits, key=lambda a: -act_hits[a])[:2])
+    for term, counts in per_term_acts.items():  # 개념(핵심어)마다 상위 2개 → 한 개념이 다른 개념을 밀어내지 않게
+        top_other |= set([a for a in sorted(counts, key=lambda a: -counts[a]) if a not in confirmed][:2])
+    def_sids = [s.id for s in ctx.plan.subtopics if any(k in s.ko for k in ("정의", "개념", "뜻"))]
+    if def_sids:
+        for act in [a for a in list(confirmed) + sorted(top_other) if a != "us-constitution"]:
+            try:
+                rows, _t = ctx.gl.list_folder(act, limit=1500)
+            except GlobalLawError:
+                continue
+            for path, h in rows:
+                if _DEF_HEAD.search(h or ""):
+                    for sid in def_sids:
+                        add(path, h, sid)
     pool = [c for c in cands.values() if c.act_path in confirmed or c.act_path in top_other]
     ordered = sorted(pool, key=lambda c: (c.act_path not in confirmed, -len(c.hit_subtopics)))
     keep = ordered[:MAX_CANDIDATES]
@@ -373,10 +428,39 @@ def gather(ctx: _Ctx, code: str) -> tuple[CountryResult, list[Candidate]]:
 
 
 _PARA = re.compile(r"\(\w{1,4}\)|[０-９]{1,3}|[一二三四五六七八九十]{1,3}|[a-z]\)|\d{1,3}\.")  # 맨 아라비아 숫자는 조 번호와 헷갈려 받지 않음
-SELECT_SYSTEM = """You select which candidate provisions of one country's legislation answer a sub-question.
+SELECT_SYSTEM = """You select which candidate provisions of one country's legislation answer a sub-question of a research question.
 Return ONLY JSON: {"selected": [{"id": "<candidate id>", "paragraphs": ["<paragraph label exactly as printed, e.g. (1) or ２ or (a)>"]}], "none": <true|false>}
-Select only provisions that directly regulate the sub-question (usually 1-3). If none does, return {"selected": [], "none": true}.
-Paragraph labels are optional; give them only when the answer is in specific paragraphs, copied exactly from the text."""
+Select only provisions that directly regulate the sub-question IN THE CONTEXT OF THE RESEARCH QUESTION (same subject, e.g. the same
+institution or activity; a provision about an unrelated body that merely uses similar words does not count). Usually 1-3.
+If the sub-question asks for a definition and no narrower definition exists, a statutory definition of the underlying concept counts
+(e.g. a definition of "artificial intelligence system" or "deep fake" for "definition of AI-generated content").
+If none qualifies, return {"selected": [], "none": true}.
+Paragraph labels are optional; give them only when the answer is in specific paragraphs, copied exactly from the text.
+Candidate texts may be excerpts ("…" marks omitted parts)."""
+
+
+def excerpt(text: str, terms: list[str], limit: int = TEXT_FOR_SELECT) -> str:
+    """긴 조문: 검색어 낱말이 많이 들어 있는 줄을 원래 순서대로 골라 limit자 안에서 보여 준다(첫 줄은 항상)."""
+    if len(text) <= limit:
+        return text
+    words = {w.lower() for t in terms for w in re.findall(r"\w{2,}", t)}
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    scored = sorted(range(1, len(lines)), key=lambda i: -sum(w in lines[i].lower() for w in words))
+    keep, size = {0}, len(lines[0])
+    for i in scored:
+        if size + len(lines[i]) > limit:
+            continue
+        if not any(w in lines[i].lower() for w in words):
+            break
+        keep.add(i)
+        size += len(lines[i])
+    out, prev = [], -1
+    for i in sorted(keep):
+        if prev >= 0 and i != prev + 1:
+            out.append("…")
+        out.append(lines[i][:limit])
+        prev = i
+    return "\n".join(out)
 
 
 def select(ctx: _Ctx, cr: CountryResult, cands: list[Candidate]) -> None:
@@ -387,18 +471,19 @@ def select(ctx: _Ctx, cr: CountryResult, cands: list[Candidate]) -> None:
         ranked = sorted(cands, key=lambda c: -c.scores.get(s.id, 0))[:TOP_K]
         if not ranked:
             return s.id, SubResult("없음", note="검색된 조문 없음")
+        terms = (cp.queries.get(s.id, []) if cp else []) + (cp.anchors if cp else [])
         listing = "\n\n".join(
-            f"[c{i}] {c.label} — {cr.acts.get(c.act_path, c.act_path)}\n{c.text[:TEXT_FOR_SELECT]}" for i, c in enumerate(ranked))
+            f"[c{i}] {c.label} — {cr.acts.get(c.act_path, c.act_path)}\n{excerpt(c.text, terms)}" for i, c in enumerate(ranked))
         qs = "; ".join(cp.queries.get(s.id, [])) if cp else ""
-        user = (f"Country: {country.name_ko} ({country.lang_name})\nSub-question (Korean): {s.ko}\n"
-                f"Search terms used: {qs}\n\nCandidates:\n{listing}")
-        key = hashlib.sha256(f"sel1|{user}".encode("utf-8")).hexdigest()
+        user = (f"Research question (Korean): {ctx.plan.query}\nCountry: {country.name_ko} ({country.lang_name})\n"
+                f"Sub-question (Korean): {s.ko}\nSearch terms used: {qs}\n\nCandidates:\n{listing}")
+        key = hashlib.sha256(f"sel2|{SELECT_SYSTEM}|{user}".encode("utf-8")).hexdigest()
         row = _q1(ctx.app, "SELECT text FROM llm_cache WHERE cache_key=?", (key,))
         try:
             if row:
                 text = row[0]
             else:
-                r = ctx.app.llm.complete("select", SELECT_SYSTEM, user, max_tokens=800, expected_output_tokens=150)
+                r = _complete(ctx.app, "select", SELECT_SYSTEM, user, max_tokens=800, expected_output_tokens=150)
                 text = r.text
                 with ctx.app.llm_lock:
                     ctx.app.db.execute("INSERT OR REPLACE INTO llm_cache(cache_key, purpose, provider, model, text, created_at) "
@@ -427,27 +512,49 @@ def select(ctx: _Ctx, cr: CountryResult, cands: list[Candidate]) -> None:
         if not chosen:
             return s.id, SubResult("없음", note="상위 조문 중 해당 규정 없음(LLM 판정). 찾아본 법령: " +
                                    ", ".join(cr.acts.get(a, a.rsplit('/', 1)[-1]) for a in cr.searched[:8]))
-        return s.id, SubResult("정상", chosen)
+        return s.id, SubResult("있음", chosen)
 
     with ThreadPoolExecutor(max_workers=4) as ex:
         for sid, sr in ex.map(one, ctx.plan.subtopics):
             cr.subs[sid] = sr
 
 
-TRANSLATE_SYSTEM = ("You translate foreign legislation into Korean for legal research. Translate faithfully and completely. "
-                    "Keep every number as Arabic digits, keep provision and paragraph labels (§, Art., s., (1), (a), 第…条 etc.) "
-                    "exactly as in the original, keep line breaks. Output only the translation.")
+TRANSLATE_SYSTEM_BASE = (
+    "You translate foreign legislation into Korean for legal research. Translate faithfully and completely; output only the translation.\n"
+    "- Keep every number as Arabic digits. Keep provision and paragraph labels (§, Art., s., (1), (a), 第…条 …) exactly as in the original. Keep line breaks.\n"
+    "- Names of institutions, offices/positions and statutes: use the name commonly used in Korean government and legal writing, not a word-by-word "
+    "rendering (e.g. 'Bundesministerium des Innern und für Heimat' → '연방내무부', 'Electoral Commission' → '선거위원회'), and at its first "
+    "occurrence in this text add the original in parentheses right after it, e.g. '연방선거관리관(Bundeswahlleiter)', "
+    "'연방내무부(Bundesministerium des Innern und für Heimat)', '1983년 국민대표법(Representation of the People Act 1983)'.\n"
+    "- When the text refers to structural units, translate them with this country's Korean convention: {units}"
+)
+STRUCTURE_UNITS = {
+    "uk": "section=조, subsection=항, paragraph=목, sub-paragraph=호, Schedule=별표(Schedule)",
+    "us": "section=조, subsection (a)=항, paragraph (1)=호, subparagraph (A)=목, clause (i)=세목, chapter=장, title=편",
+    "de": "§=조, Absatz=항, Satz=문, Nummer=호, Buchstabe=목, Artikel=조(기본법)",
+    "fr": "article=조, alinéa=항, 1°=호, a)=목, chapitre=장, titre=편, livre=권",
+    "jp": "条=조, 項=항, 号=호, イ・ロ・ハ=목, 章=장, 節=절",
+    "eu": "Article=조, paragraph=항, point (a)=호, point (i)=목, Chapter=장, Title=편, Annex=부속서",
+    "ca": "section=조, subsection=항, paragraph=호, subparagraph=목, Part=편, Schedule=별표(Schedule)",
+    "au": "section=조, subsection=항, paragraph=호, subparagraph=목, Part=편, Division=절, Schedule=별표(Schedule)",
+    "nz": "section=조, subsection=항, paragraph=호, subparagraph=목, Part=편, Schedule=별표(Schedule)",
+}
+
+
+def translate_system(code: str) -> str:
+    return TRANSLATE_SYSTEM_BASE.format(units=STRUCTURE_UNITS.get(code, "use standard Korean statutory terms (조·항·호·목)"))
 TITLE_SYSTEM = ("Translate each statute title into Korean as used in Korean legal writing. Return ONLY JSON mapping each "
                 "given key to its Korean title.")
 
 
-def _translate(app, text: str) -> tuple[str | None, str | None]:
-    sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
+def _translate(app, text: str, system: str) -> tuple[str | None, str | None]:
+    # 지시문이 바뀌면 다시 번역되도록 지시문도 캐시 키에 넣는다
+    sha = hashlib.sha256((hashlib.sha256(system.encode("utf-8")).hexdigest()[:12] + "|" + text).encode("utf-8")).hexdigest()
     row = _q1(app, "SELECT text_out FROM translations WHERE text_sha256=? AND target_lang='ko'", (sha,))
     if row:
         return row[0], None
     try:
-        r = app.llm.complete("translate", TRANSLATE_SYSTEM, text, max_tokens=4000, expected_output_tokens=min(3000, len(text)))
+        r = _complete(app, "translate", system, text, max_tokens=6000, expected_output_tokens=min(3000, len(text)))
     except LLMUnavailable:
         return None, "LLM 키 없음 — 번역 미확인"
     except NoticeNotAcknowledged:
@@ -485,7 +592,7 @@ def translate(ctx: _Ctx, cr: CountryResult) -> None:
 
     def one(ch: Chosen):
         src = ch.cand.text[:TRANSLATE_MAX]
-        tr, note = _translate(ctx.app, src)
+        tr, note = _translate(ctx.app, src, translate_system(cr.code))
         if tr and len(ch.cand.text) > TRANSLATE_MAX:
             note = f"원문이 길어 앞 {TRANSLATE_MAX:,}자만 번역(전체 {len(ch.cand.text):,}자)"
         return ch.cand.path, tr, note

@@ -139,6 +139,9 @@ class FakeGL:
     def find_act(self, name, prefix):
         return ActHit("japan/national/acts/act/1950/100", "公職選挙法") if name == "公職選挙法" and prefix.startswith("japan") else None
 
+    def find_act_by_citation(self, citation, prefix):
+        return None
+
     def list_folder(self, folder, limit=2000):
         if folder == "japan/national/acts/act/1950/100":
             return [(p, "") for p in self.prov], None
@@ -199,7 +202,7 @@ def test_pipeline_end_to_end(fapp):
     jp = res.countries["jp"]
     assert jp.status == "정상" and jp.acts["japan/national/acts/act/1950/100"] == "公職選挙法"
     s1 = jp.subs["S1"]
-    assert s1.status == "정상" and s1.chosen[0].cand.label == "第5条の2"
+    assert s1.status == "있음" and s1.label == "해당 조문 있음" and s1.chosen[0].cand.label == "第5条の2"
     assert s1.chosen[0].paragraphs == ["９"]  # '第百'은 항 번호 형식이 아니라 버림
     assert s1.chosen[0].warnings == [] and "임기" in s1.chosen[0].translation
     assert jp.subs["S2"].status == "없음" and "公職選挙法" in jp.subs["S2"].note
@@ -210,6 +213,7 @@ def test_pipeline_end_to_end(fapp):
     rows = res.summary_rows()
     assert rows[0]["S1"] == "第5条の2９" and rows[1]["S1"] == "없음"
     md = export(res, "md")
+    assert "임기 — 해당 조문 있음" in md and "정상" not in md
     assert "## 요약" in md and "공직선거법 (公職選挙法) 第5条の2" in md and "Lexifina" in md
     assert any(r["number"] == "第5条の2９" for r in detail_rows(res))
 
@@ -238,3 +242,22 @@ def test_foreign_web_pages(fapp):
     r = c.get("/foreign/result")
     assert r.status_code == 200 and "아직 검색하지 않았습니다" in r.text
     assert c.get("/foreign/export", params={"fmt": "md"}, follow_redirects=False).status_code == 303
+
+
+def test_translate_prompt_has_names_and_units():
+    from lawscope.foreign.search import translate_system
+
+    uk = translate_system("uk")
+    assert "section=조, subsection=항, paragraph=목, sub-paragraph=호" in uk
+    assert "연방선거관리관(Bundeswahlleiter)" in uk and "연방내무부" in uk
+    assert "§=조, Absatz=항" in translate_system("de")
+
+
+def test_excerpt_keeps_relevant_lines():
+    from lawscope.foreign.search import excerpt
+
+    text = "Article 3 Definitions\n" + "\n".join(f"({i}) term {i} means x x x x x x x x" for i in range(1, 80)) + \
+        "\n(60b) 'deep fake' means AI-generated image, audio or video content"
+    ex = excerpt(text, ["deep fake"], 300)
+    assert ex.startswith("Article 3") and "deep fake" in ex and "…" in ex and len(ex) <= 400
+    assert excerpt("short", ["x"]) == "short"

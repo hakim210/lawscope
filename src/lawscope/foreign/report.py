@@ -24,13 +24,13 @@ def detail_rows(res: ForeignResult) -> list[dict]:
                 rows.append({**base, "status": "오류", "note": cr.error or (sr.note if sr else "")})
                 continue
             if not sr.chosen:
-                rows.append({**base, "status": sr.status, "note": sr.note})
+                rows.append({**base, "status": sr.label, "note": sr.note})
                 continue
             for ch in sr.chosen:
                 num = ch.cand.label + ("".join(ch.paragraphs) if ch.paragraphs else "")
                 if not ch.cand.label_from_data:
                     num += " (번호 미확인)"
-                rows.append({**base, "status": sr.status, "law": cr.law_display(ch.cand.act_path), "number": num,
+                rows.append({**base, "status": sr.label, "law": cr.law_display(ch.cand.act_path), "number": num,
                              "translation": (ch.translation or "번역 없음") + (f"\n({ch.translation_note})" if ch.translation and ch.translation_note else "") if ch.translation else (ch.translation_note or "번역 없음"),
                              "original": ch.cand.text, "warnings": "\n".join(ch.warnings),
                              "as_of": ch.cand.last_change or "", "note": sr.note})
@@ -57,7 +57,7 @@ def to_markdown(res: ForeignResult) -> str:
             out.append(f"- LLM이 제안했으나 global-law에서 확인되지 않아 제외한 법률: {', '.join(cr.rejected_laws)}")
         for s in p.subtopics:
             sr = cr.subs.get(s.id)
-            out.append(f"\n### {s.ko} — {sr.status if sr else '오류'}")
+            out.append(f"\n### {s.ko} — {sr.label if sr else '오류'}")
             if sr and sr.note:
                 out.append(f"_{sr.note}_")
             for ch in (sr.chosen if sr else []):
@@ -122,7 +122,7 @@ def to_docx(res: ForeignResult, path: Path) -> Path:
             continue
         for s in res.plan.subtopics:
             sr = cr.subs.get(s.id)
-            doc.add_heading(f"{s.ko} — {sr.status if sr else '오류'}", 3)
+            doc.add_heading(f"{s.ko} — {sr.label if sr else '오류'}", 3)
             if sr and sr.note:
                 doc.add_paragraph(sr.note)
             for ch in (sr.chosen if sr else []):
