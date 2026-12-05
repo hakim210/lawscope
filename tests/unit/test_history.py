@@ -209,3 +209,11 @@ def test_eval_m2(happ, tmp_path):
     assert r.measured["정답 회차 수"] == 4
     assert r.measured["일치"] == 2  # 2005 회차 + 1990(정답 '의안 없음', 도구도 미연결)
     assert r.measured["불일치"] == 1 and r.measured["연혁에 없는 회차"] == 1
+
+
+def test_confirmed_lineage_file():
+    from lawscope.history.sync import Lineage, confirmed_links
+
+    assert ("001724", "001725") in confirmed_links()
+    assert Lineage("001724", "국회의원선거법", "001725", "04739", "x").confirmed
+    assert not Lineage("OLD", "옛선거법", "NEW", "00100", "x").confirmed

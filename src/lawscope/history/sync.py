@@ -129,6 +129,22 @@ class Lineage:
     link_prom_no: str | None
     basis: str
 
+    @property
+    def confirmed(self) -> bool:
+        return (self.law_id, self.successor_id) in confirmed_links()
+
+
+def confirmed_links() -> set[tuple[str, str]]:
+    """data/lineage_confirmed.toml: 사용자가 확인한 (선행법, 후속법) 법령ID 쌍."""
+    import tomllib
+    from importlib.resources import files
+
+    try:
+        data = tomllib.loads(files("lawscope").joinpath("data/lineage_confirmed.toml").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return set()
+    return {(x["predecessor"], x["successor"]) for x in data.get("link", [])}
+
 
 def find_predecessors(app, law_id: str, versions: list[VersionRow]) -> list[Lineage]:
     """제정·전부개정·폐지제정 회차의 부칙에서 폐지된 법률을 찾아 규칙에 맞는 것만 선행법으로 돌려준다."""

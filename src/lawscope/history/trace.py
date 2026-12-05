@@ -184,7 +184,8 @@ class HistoryResult:
 
     def footer(self) -> list[str]:
         out = [f"질의: {self.query_desc} / 회차 {len(self.timeline)}건 / 소요 {self.elapsed_s:.1f}초"]
-        out += [f"선행법: {ln.law_name}({ln.law_id}) — {ln.basis} (규칙으로 연결, 사용자 확인 전)" for ln in self.lineage]
+        out += [f"선행법: {ln.law_name}({ln.law_id}) — {ln.basis} "
+                f"({'사용자 확인됨' if ln.confirmed else '규칙으로 연결, 사용자 확인 전'})" for ln in self.lineage]
         out.append(f"{ATTRIBUTION} (연혁·조문), 국회 열린국회정보 OpenAPI (의안). 신구 대비는 정규화한 조문 기준이며 "
                    "[-삭제-] {+추가+}로 표시합니다. 이동·분리·통합은 텍스트 유사도로 만든 후보입니다.")
         return out
