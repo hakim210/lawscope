@@ -97,6 +97,16 @@ lawscope foreign search "정당 국고보조금 배분 기준" --countries us,uk
 .\.venv\Scripts\python tools\build_bundle.py --target mac   # dist\LawScope_Mac.tar.gz (Apple Silicon, macOS 14+)
 ```
 
+## 시연 영상 만들기
+
+```powershell
+pip install -e ".[demo]"                                   # playwright, imageio-ffmpeg (개발용)
+$env:PLAYWRIGHT_BROWSERS_PATH="dist\_build\ms-playwright"; python -m playwright install ffmpeg   # 녹화용 인코더(0.1MB)를 프로젝트 안에
+python tools\demo_video.py                                 # → dist\LawScope_데모.mp4 (약 4분 30초, 자막)
+```
+
+실제 웹 화면을 Chrome으로 자동 조작해 녹화합니다. 먼저 같은 장면을 한 번 돌려 결과를 저장해 두므로 녹화 때는 대부분 바로 나오고, 남는 대기 구간은 빨리 감기와 자막으로 표시합니다. 설정 화면의 키 값은 흐리게 가립니다.
+
 ## 테스트
 
 ```powershell
