@@ -33,6 +33,7 @@ dependencies = [
 [project.optional-dependencies]
 embed = ["sentence-transformers>=3", "torch>=2.5"]
 dev = ["pytest>=8", "respx>=0.21", "pyyaml>=6"]
+demo = ["playwright==1.55.0", "imageio-ffmpeg==0.6.0"]  # tools/demo_video.py (시연 영상)
 
 [project.scripts]
 lawscope = "lawscope.cli:app"

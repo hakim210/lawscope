@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from pathlib import Path
 
 import sqlite_vec
@@ -142,12 +143,73 @@ CREATE TABLE IF NOT EXISTS llm_cache(
 """
 
 
+class _Rows:
+    """미리 다 읽어 둔 결과(커서 대용): fetchone/fetchall/fetchmany/반복, lastrowid/rowcount/description."""
+
+    def __init__(self, rows: list, lastrowid, rowcount, description):
+        self._rows, self._i = rows, 0
+        self.lastrowid, self.rowcount, self.description = lastrowid, rowcount, description
+
+    def fetchone(self):
+        if self._i >= len(self._rows):
+            return None
+        self._i += 1
+        return self._rows[self._i - 1]
+
+    def fetchmany(self, size: int = 1):
+        out = self._rows[self._i:self._i + size]
+        self._i += len(out)
+        return out
+
+    def fetchall(self):
+        out = self._rows[self._i:]
+        self._i = len(self._rows)
+        return out
+
+    def __iter__(self):
+        while (r := self.fetchone()) is not None:
+            yield r
+
+
+class SafeConnection(sqlite3.Connection):
+    """여러 스레드(웹 요청, 요약·번역 작업, 새 의안 받기)가 연결 하나를 같이 써도 안전하도록,
+    execute마다 내부 잠금을 잡고 결과를 그 안에서 모두 읽어 돌려준다.
+    (잠금 없이 동시에 쓰면 'InterfaceError: bad parameter or other API misuse'가 난다)"""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._lock = threading.RLock()
+
+    def execute(self, sql, parameters=(), /):
+        with self._lock:
+            cur = super().execute(sql, parameters)
+            rows = cur.fetchall() if cur.description else []
+            return _Rows(rows, cur.lastrowid, cur.rowcount, cur.description)
+
+    def executemany(self, sql, seq_of_parameters, /):
+        with self._lock:
+            cur = super().executemany(sql, seq_of_parameters)
+            return _Rows([], cur.lastrowid, cur.rowcount, None)
+
+    def executescript(self, sql_script, /):
+        with self._lock:
+            return super().executescript(sql_script)
+
+    def commit(self):
+        with self._lock:
+            super().commit()
+
+    def rollback(self):
+        with self._lock:
+            super().rollback()
+
+
 def connect(path: str | Path | None) -> sqlite3.Connection:
     """DB 연결을 열고 sqlite-vec를 로드한다. path=None이면 메모리 DB."""
     target = ":memory:" if path is None else str(path)
     if path is not None:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(target, check_same_thread=False)
+    conn = sqlite3.connect(target, check_same_thread=False, factory=SafeConnection)
     conn.row_factory = sqlite3.Row
     try:
         conn.enable_load_extension(True)
