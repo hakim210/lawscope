@@ -1,4 +1,4 @@
-"""평가 실행 (eval/README.md 형식). M1·M2.
+"""평가 실행 (eval/README.md 형식). M1·M2·M3.
 
 이 모듈은 cli처럼 기능 모듈(bills/history)을 조립하는 최상위 모듈이다.
 """
@@ -43,6 +43,7 @@ def run_eval(app, answers_dir: Path, top_n: int = 20, with_summary: bool = True)
     topics = _read_csv(answers_dir / "topics.csv")
     m1 = _read_csv(answers_dir / "m1_answers.csv")
     m2 = _read_csv(answers_dir / "m2_answers.csv")
+    m3 = _read_csv(answers_dir / "m3_answers.csv")
     out: list[TopicResult] = []
     for t in topics:
         mod = t.get("module", "").upper()
@@ -63,6 +64,8 @@ def run_eval(app, answers_dir: Path, top_n: int = 20, with_summary: bool = True)
             out.append(tr)
         elif mod == "M2":
             out.append(_eval_m2(app, t, [r for r in m2 if r.get("topic_id") == t["topic_id"]]))
+        elif mod == "M3":
+            out.append(_eval_m3(app, t, [r for r in m3 if r.get("topic_id") == t["topic_id"]]))
         else:
             out.append(TopicResult(t.get("topic_id", "?"), mod or "?", t.get("query", ""), note="알 수 없는 module"))
     return out
@@ -118,6 +121,47 @@ def _eval_m2(app, t: dict, answers: list[dict]) -> TopicResult:
         tr.note = "m2_answers.csv에 이 주제의 정답이 없음"
     elif details:
         tr.note = "; ".join(details[:10]) + (" …" if len(details) > 10 else "")
+    return tr
+
+
+def _norm_num(x: str) -> str:
+    return "".join((x or "").split()).rstrip(".").lower()
+
+
+def _eval_m3(app, t: dict, answers: list[dict]) -> TopicResult:
+    """정답 조문 중 도구가 그 국가·하위 항목에서 고른 비율, 고른 조문 중 번호를 원문에서 읽은 비율."""
+    from .foreign.countries import DEFAULT, TIER1
+    from .foreign.decompose import decompose
+    from .foreign.search import run
+
+    tr = TopicResult(t["topic_id"], "M3", t["query"])
+    subs = [x.strip() for x in (t.get("subtopics") or "").split(";") if x.strip()] or None
+    codes = [x.strip() for x in (t.get("countries") or "").split(",") if x.strip()] or list(DEFAULT)
+    try:
+        plan = decompose(app, t["query"], codes + [c for c in TIER1 if c not in codes], subs)
+        res = run(app, plan, countries=codes, check_tier1=False)
+    except Exception as e:
+        tr.note = f"{type(e).__name__}: {e}"
+        return tr
+    tr.seconds = res.elapsed_s
+    by_name = {s.ko: s.id for s in plan.subtopics}
+    found, details = 0, []
+    for a in answers:
+        cr = res.countries.get(a.get("country", ""))
+        sid = by_name.get(a.get("subtopic", ""))
+        sr = cr.subs.get(sid) if cr and sid else None
+        got = [_norm_num(c.cand.label) for c in (sr.chosen if sr else [])]
+        want = _norm_num(a.get("number", ""))
+        if want and any(g == want or g.startswith(want) or want.startswith(g) for g in got):
+            found += 1
+        else:
+            details.append(f"{a.get('country')}/{a.get('subtopic')}: 정답 {a.get('number')}, 도구 {[c.cand.label for c in (sr.chosen if sr else [])] or (sr.status if sr else '없음')}")
+    chosen = [c for cr in res.countries.values() for sr in cr.subs.values() for c in sr.chosen]
+    from_data = sum(1 for c in chosen if c.cand.label_from_data)
+    tr.measured = {"정답 조문 수": len(answers), "찾은 수": found,
+                   "찾은 비율": f"{found / len(answers):.0%}" if answers else "정답 없음",
+                   "번호 원문 일치 비율": f"{from_data / len(chosen):.0%}" if chosen else "고른 조문 없음"}
+    tr.note = "; ".join(details[:8]) if details else ("m3_answers.csv에 이 주제의 정답이 없음" if not answers else "")
     return tr
 
 

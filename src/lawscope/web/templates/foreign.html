@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% set active = 'foreign' %}
+{% block title %}해외 법령 · LawScope{% endblock %}
+{% block content %}
+{% if msg %}<div class="banner">{{ msg }}</div>{% endif %}
+<form class="search" method="get" action="/foreign">
+  <div class="row">
+    <input class="q" type="text" name="q" value="{{ form.q }}" placeholder="찾을 규정을 자연어로 (예: 선거관리기관의 장에 대한 규정: 자격, 선출 방식, 임기, 권한)" autofocus>
+    <button type="submit">질의 나누기</button>
+  </div>
+  <div class="row">
+    <fieldset><legend>국가</legend>
+      {% for code, c in all_countries.items() %}{% if c.tier == 0 %}<label><input type="checkbox" name="countries" value="{{ code }}" {{ 'checked' if code in form.countries }}> {{ c.name_ko }}</label> {% endif %}{% endfor %}
+    </fieldset>
+    <fieldset><legend>1순위 추가 국가</legend>
+      {% for code, c in all_countries.items() %}{% if c.tier == 1 %}<label><input type="checkbox" name="countries" value="{{ code }}" {{ 'checked' if code in form.countries }}> {{ c.name_ko }}</label> {% endif %}{% endfor %}
+      <label title="체크하지 않은 1순위 국가는 유사 사례가 있을 때만 자동으로 넣습니다"><input type="checkbox" name="tier1" value="1" {{ 'checked' if form.tier1 }}> 유사 사례 자동 확인</label>
+    </fieldset>
+  </div>
+  <div class="meta" style="margin:0">해외 법령은 Lexifina의 global-law 서비스에서 찾습니다. 질의와 하위 항목은 LLM 공급사로, 외국어 검색어는 global-law로 전송됩니다.</div>
+</form>
+
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if job.state == 'running' %}<div class="banner">검색이 진행 중입니다. <a href="/foreign/result">진행 상황 보기</a></div>{% endif %}
+
+{% if plan %}
+<form method="post" action="/foreign/run" class="entry">
+  <h3>1. 하위 항목 확인 ({{ plan.source }})</h3>
+  <p class="meta">한 줄에 하나씩. 고치면 나라별 검색어를 다시 만듭니다.</p>
+  <textarea name="subtopics" rows="{{ plan.subtopics|length + 1 }}" style="width:100%;font:inherit">{% for s in plan.subtopics %}{{ s.ko }}
+{% endfor %}</textarea>
+  <h3 style="margin-top:14px">2. 나라별 검색어 (쉼표로 구분, 그 나라 말)</h3>
+  <div class="wrap"><table>
+    <thead><tr><th>국가</th>{% for s in plan.subtopics %}<th>{{ s.ko }}</th>{% endfor %}<th>법률 후보(LLM 제안, 확인 후 사용)</th></tr></thead>
+    <tbody>
+    {% for code in form.countries %}{% set cp = plan.countries.get(code) %}
+      <tr><td>{{ all_countries[code].name_ko }}</td>
+      {% for s in plan.subtopics %}<td><input type="text" name="q_{{ code }}_{{ s.id }}" value="{{ (cp.queries.get(s.id) or [])|join(', ') if cp else '' }}" style="width:100%;min-width:140px"></td>{% endfor %}
+      <td class="meta">{{ (cp.laws|map(attribute='name')|join(', ')) if cp else '' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <input type="hidden" name="plan" value="{{ plan.to_json() }}">
+  {% for c in form.countries %}<input type="hidden" name="countries" value="{{ c }}">{% endfor %}
+  {% if form.tier1 %}<input type="hidden" name="tier1" value="1">{% endif %}
+  <p style="margin-top:12px"><button type="submit">검색 시작</button> <span class="meta">처음에는 3~8분 걸릴 수 있습니다(같은 검색어는 다음부터 빠름).</span></p>
+</form>
+{% endif %}
+{% endblock %}

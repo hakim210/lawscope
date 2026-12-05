@@ -115,7 +115,8 @@ def clean_db(dest: Path) -> None:
     src.backup(dst)
     src.close()
     for sql in ["DELETE FROM llm_log", "DELETE FROM run_log", "DELETE FROM http_cache", "DELETE FROM call_counter",
-                "DELETE FROM meta WHERE key='llm_notice_ack'"]:
+                "DELETE FROM meta WHERE key IN ('llm_notice_ack', 'llm_notice_version')", "DELETE FROM foreign_cache",
+                "DELETE FROM llm_cache"]:
         dst.execute(sql)
     dst.commit()
     dst.execute("VACUUM")

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% set active = 'foreign' %}
+{% block title %}해외 법령 결과 · LawScope{% endblock %}
+{% block content %}
+{% if job.state == 'running' %}<meta http-equiv="refresh" content="4">{% endif %}
+{% if msg %}<div class="banner">{{ msg }}</div>{% endif %}
+{% if job.state == 'idle' %}<p>아직 검색하지 않았습니다. <a href="/foreign">해외 법령 검색</a></p>{% endif %}
+{% if job.state == 'running' %}
+  <h2>검색 중… <span class="meta">(시작 {{ job.started }}, 4초마다 새로 고침)</span></h2>
+  <table><tbody>{% for name, (d, t) in job.progress.items() %}<tr><td>{{ name }}</td><td><progress value="{{ d }}" max="{{ t or 1 }}"></progress></td></tr>{% endfor %}</tbody></table>
+{% endif %}
+{% if job.state == 'error' %}<p class="error">오류: {{ job.error }}</p>{% endif %}
+
+{% if res %}
+  <div class="meta">{{ res.countries|length }}개국 · {{ '%.0f'|format(res.elapsed_s) }}초 ·
+    내보내기: <a href="/foreign/export?fmt=docx">Word</a> · <a href="/foreign/export?fmt=html">HTML</a> · <a href="/foreign/export?fmt=md">Markdown</a> · <a href="/foreign/export?fmt=csv">CSV</a>
+    · <a href="/foreign">새 검색</a></div>
+  {% for w in res.warnings %}<div class="banner">{{ w }}</div>{% endfor %}
+  <h2>{{ res.plan.query }}</h2>
+
+  <div class="entry"><h3>요약 (국가 × 하위 항목)</h3>
+  <div class="wrap"><table>
+    <thead><tr>{% for k, l in res.summary_columns() %}<th>{{ l }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for r in res.summary_rows() %}<tr>{% for k, l in res.summary_columns() %}<td>{{ r[k] }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div></div>
+
+  {% for code, cr in res.countries.items() %}
+  <div class="entry">
+    <h3>{{ cr.country.name_ko }} <span class="meta">{{ cr.country.level }}</span></h3>
+    {% if cr.status == '오류' %}<p class="error">오류: {{ cr.error }}</p>{% else %}
+    {% if cr.rejected_laws %}<p class="meta">LLM이 제안했으나 global-law에서 확인되지 않아 제외: {{ cr.rejected_laws|join(', ') }}</p>{% endif %}
+    {% for s in res.plan.subtopics %}{% set sr = cr.subs.get(s.id) %}
+      <h4 style="margin:12px 0 4px">{{ s.ko }} — {{ sr.status if sr else '오류' }}</h4>
+      {% if sr and sr.note %}<div class="meta">{{ sr.note }}</div>{% endif %}
+      {% for ch in (sr.chosen if sr else []) %}
+        <div style="margin:6px 0 10px">
+          <b>{{ cr.law_display(ch.cand.act_path) }} {{ ch.cand.label }}{{ ch.paragraphs|join('') }}</b>
+          {% if not ch.cand.label_from_data %}<span class="note">번호 미확인</span>{% endif %}
+          {% if ch.cand.last_change %}<span class="meta">· 마지막 개정 반영 {{ ch.cand.last_change }}</span>{% endif %}
+          {% for w in ch.warnings %}<div class="note">{{ w }}</div>{% endfor %}
+          <div class="diff" style="border-color:var(--accent)">{{ ch.translation or ch.translation_note or '번역 없음' }}</div>
+          <details><summary>원문</summary><div class="diff">{{ ch.cand.text }}</div></details>
+        </div>
+      {% endfor %}
+    {% endfor %}
+    {% if cr.caveats %}<details><summary class="meta">자료 범위 안내(global-law)</summary>{% for c in cr.caveats[:8] %}<div class="meta">{{ c }}</div>{% endfor %}</details>{% endif %}
+    {% endif %}
+  </div>
+  {% endfor %}
+  <footer>{% for line in res.footer() %}<div>{{ line }}</div>{% endfor %}</footer>
+{% endif %}
+{% endblock %}

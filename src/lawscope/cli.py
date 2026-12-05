@@ -395,5 +395,64 @@ def history_trace(
         console.print(f"저장: {written}" if path else written)
 
 
+foreign_app = typer.Typer(help="M3 해외 법령 검색 (Lexifina global-law)", no_args_is_help=True)
+app.add_typer(foreign_app, name="foreign")
+
+
+@foreign_app.command("search")
+def foreign_search(
+    query: str = typer.Argument(..., help="찾을 내용(예: 선거관리기관의 장에 대한 규정: 자격, 선출 방식, 임기, 권한)"),
+    countries: str = typer.Option("us,uk,de,fr,jp", "--countries", help="국가 코드(쉼표): us uk de fr jp eu ca au nz"),
+    subtopics: str = typer.Option(None, "--subtopics", help="하위 항목을 직접 지정(세미콜론으로 구분)"),
+    plan_only: bool = typer.Option(False, "--plan-only", help="질의 분해 결과만 보기"),
+    no_tier1: bool = typer.Option(False, "--no-tier1", help="EU·캐나다·호주·뉴질랜드 유사 사례 확인 생략"),
+    no_translate: bool = typer.Option(False, "--no-translate", help="번역 생략"),
+    fmt: str = typer.Option("terminal", "--format", help="terminal | md | html | csv | docx"),
+    out: str = typer.Option(None, "--out", help="저장 파일 경로"),
+):
+    """해외 법령에서 하위 항목별 조문을 찾아 번역과 원문을 함께 보여 준다. 마지막에 국가 × 하위 항목 요약 표."""
+    from pathlib import Path
+
+    from .core import output
+    from .foreign.countries import COUNTRIES, TIER1
+    from .foreign.decompose import DecomposeError, decompose
+    from .foreign.report import export
+    from .foreign.search import run
+
+    a = make_app()
+    codes = [c.strip() for c in countries.split(",") if c.strip()]
+    bad = [c for c in codes if c not in COUNTRIES]
+    if bad:
+        console.print(f"[red]알 수 없는 국가 코드: {', '.join(bad)}[/red]")
+        raise typer.Exit(1)
+    subs = [x.strip() for x in subtopics.split(";") if x.strip()] if subtopics else None
+    try:
+        plan = decompose(a, query, codes + [c for c in TIER1 if c not in codes], subs)
+    except DecomposeError as e:
+        console.print(f"[red]{e}[/red]")
+        raise typer.Exit(1)
+    except Exception as e:  # LLM 키·고지 등
+        console.print(f"[red]질의 분해 실패: {e}[/red]")
+        raise typer.Exit(1)
+    console.print("하위 항목: " + " / ".join(f"{s.id} {s.ko}" for s in plan.subtopics))
+    for c in codes:
+        cp = plan.countries.get(c)
+        if cp:
+            console.print(f"  [dim]{COUNTRIES[c].name_ko}: " + "; ".join(f"{sid}={', '.join(q)}" for sid, q in cp.queries.items())
+                          + (f" · 법률 후보: {', '.join(l['name'] for l in cp.laws)}" if cp.laws else "") + "[/dim]")
+    if plan_only:
+        return
+    with _progress_bars() as prog:
+        res = run(a, plan, countries=codes, check_tier1=not no_tier1, translate_results=not no_translate, progress=prog)
+    path = Path(out) if out else None
+    if fmt == "terminal" and path is None:
+        output.export(res.summary_rows(), [("country", "국가")] + res.summary_columns()[1:], "terminal",
+                      title=f"해외 법령 검색: {query}", footer=res.footer())
+        console.print("[dim]번역·원문 전체는 --format md|html|docx --out 파일로 저장해 보세요.[/dim]")
+    else:
+        written = export(res, fmt if fmt != "terminal" else "md", path)
+        console.print(f"저장: {written}" if path else written)
+
+
 if __name__ == "__main__":
     app()

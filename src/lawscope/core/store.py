@@ -7,7 +7,7 @@ from pathlib import Path
 
 import sqlite_vec
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 _SCHEMA_V1 = """
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
@@ -132,6 +132,16 @@ CREATE TABLE IF NOT EXISTS history_llm(
 """
 
 
+_SCHEMA_V4 = """
+CREATE TABLE IF NOT EXISTS foreign_cache(
+  cache_key TEXT PRIMARY KEY, tool TEXT NOT NULL, args_json TEXT NOT NULL, response_json TEXT NOT NULL, fetched_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS llm_cache(
+  cache_key TEXT PRIMARY KEY, purpose TEXT, provider TEXT, model TEXT, text TEXT, created_at TEXT
+);
+"""
+
+
 def connect(path: str | Path | None) -> sqlite3.Connection:
     """DB 연결을 열고 sqlite-vec를 로드한다. path=None이면 메모리 DB."""
     target = ":memory:" if path is None else str(path)
@@ -160,6 +170,8 @@ def migrate(conn: sqlite3.Connection) -> None:
         conn.executescript(_SCHEMA_V2)
     if current < 3:
         conn.executescript(_SCHEMA_V3)
+    if current < 4:
+        conn.executescript(_SCHEMA_V4)
     if current < SCHEMA_VERSION:
         conn.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         conn.commit()

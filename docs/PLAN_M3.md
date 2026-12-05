@@ -1,6 +1,7 @@
 # PLAN_M3 — 해외 법령 검색 (M3 foreign)
 
-- 버전 0.1 (2026-12-05), 승인 전
+- 버전 0.2 (2026-12-05), **승인됨**
+- v0.2 변경(사용자 결정 2026-12-05): 해외 법령 출처를 **Lexifina global-law 호스팅 MCP 서버**로 바꿈(우리 프로그램이 MCP 클라이언트로 직접 호출, 키 불필요). 나라별 공식 출처 수집기는 만들지 않음(미국 연방헌법만 국립문서보관소). 검색어가 Lexifina로 전송된다는 점을 고지·보안 정책에 명시. Q3(LLM 조문 선택)·Q4(유사 사례 기준)·Q6(분해 편집) 승인. 1순위는 EU·캐나다·호주·뉴질랜드 모두 포함(global-law에 있음). 아래 §3의 국가별 공식 소스 표는 v0.1 기록으로 남김
 - 근거: PROMPT §6, PLAN §6.5·§11, api_notes §3 (2026-12-05 다시 확인)
 - 이미 정한 것: 기본 대상은 **국가 법률과 헌법**(주법·하위법령 제외), LLM은 번역·질의 분해에 사용 가능, 국가 순서 미국·영국·독일·프랑스·일본, 10분 이내
 
@@ -90,6 +91,14 @@
 - 월 $20 상한이면 Claude 기준 약 80건, Gemini 기준 약 250건입니다(같은 조문의 번역은 캐시되어 다시 쓰면 줄어듦). 번역 모델을 haiku로 바꾸면 Claude도 약 $0.03입니다.
 - 시간: 나라별 병렬. 법률 원문 받기 수 초~수십 초(USC 타이틀 zip, CLML 수 MB), 임베딩(CPU, 조문 수천 개) 수십 초, LLM 호출 병렬. **처음 3~6분, 캐시 후 1~2분**을 목표로 하고, 10분을 넘으면 실패로 기록합니다.
 - Gemini 무료 등급은 분당 한도가 있어 선택·번역이 일부 "요청 한도 초과"가 될 수 있습니다(다시 실행하면 이어서 채움).
+
+## 8.1 v0.2 구현 메모
+
+- global-law MCP: `https://global-law.lexifina.com/mcp`, IP당 분당 60회·하루 10,000회, 한 번에 하나씩 → 전역 잠금으로 순차 호출, 응답은 `foreign_cache`(7일) 캐시. 키 없는 REST(`/v1/…`)는 하루 100회라 쓰지 않음
+- 검색 범위(국가 법률 + 헌법): 미국 `united-states/federal/usc`(+ NARA 헌법), 영국 `…/ukpga`, 독일 `germany/bund/acts/bund/gesetze`·`…/grundgesetz`, 프랑스 `france/national/acts/codes`·`…/constitution`, 일본 `japan/national/acts/act`·`…/constitution`, EU `european-union/union/acts`, 캐나다 `canada/federal/acts`, 호주 `australia/federal/acts`, 뉴질랜드 `new-zealand/national/acts`
+- `search_law`는 낱말 일치(한 줄 안에 모든 낱말). 프랑스 법전 전체 검색은 서버 30초 제한에 걸림 → LLM이 제안한 법령을 `find_provision`으로 확인하고 **그 법령 안에서** 검색, 큰 법령은 조문 제목(list_provisions)을 임베딩으로 미리 골라 후보에 넣음. 일본어는 띄어쓴 여러 낱말이면 구 검색이 되어 실패 → 가장 긴 낱말 하나로 검색
+- 조문 번호: 조문 제목(`§ 8 …`, `3 Appointment…`)과 파일 경로(`art-005-2` = 第5条の2)에서 읽음. 못 읽으면 "번호 미확인"
+- 일부 코퍼스(영국)는 본문 앞에 메타 블록(`---`)이 있어 제거 후 번역·검사
 
 ## 9. 구조
 

@@ -20,15 +20,17 @@ from typing import Callable, Protocol
 
 from .store import get_meta, set_meta
 
-ALLOWED_PURPOSES = frozenset({"summary", "translate", "decompose", "explain"})
+ALLOWED_PURPOSES = frozenset({"summary", "translate", "decompose", "explain", "select"})
 
 PROVIDER_KEY = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY"}
 
+NOTICE_VERSION = "2"  # 문구에서 전송 범위가 바뀌면 올린다 → 다시 확인받음
 NOTICE_TEXT = (
     "안내: LawScope는 의안 요약과 개정 내용 설명을 위해 공개된 의안 제안이유·법령 조문 텍스트를 "
-    "선택한 LLM 공급사(Anthropic/OpenAI/Google)로 전송합니다. 검색어, 업무 문서, 인증키는 전송하지 않습니다. "
-    "(해외 법령 기능이 추가되면 질의문 번역·분해를 위해 질의문이 전송될 수 있으며, 그때 다시 안내합니다.) "
-    "전송 내용은 이 PC의 logs/llm 폴더에만 기록됩니다."
+    "선택한 LLM 공급사(Anthropic/OpenAI/Google)로 전송합니다. "
+    "해외 법령 검색에서는 입력한 질의와 이를 나눈 하위 항목을 LLM 공급사로 보내 외국어 검색어를 만들고, "
+    "그 검색어로 Lexifina의 global-law 서비스(global-law.lexifina.com)에서 해외 법령을 찾습니다. "
+    "의안 검색어, 업무 문서, 인증키는 전송하지 않습니다. 전송 내용은 이 PC의 logs/llm 폴더에만 기록됩니다."
 )
 
 
@@ -191,10 +193,13 @@ class LLMClient:
     # ---- 고지 ----
     def notice_acknowledged(self) -> bool:
         with self.lock:
-            return get_meta(self.conn, "llm_notice_ack") is not None
+            return (get_meta(self.conn, "llm_notice_ack") is not None
+                    and get_meta(self.conn, "llm_notice_version") == NOTICE_VERSION)
 
     def acknowledge_notice(self) -> None:
-        set_meta(self.conn, "llm_notice_ack", self._now().isoformat(timespec="seconds"))
+        with self.lock:
+            set_meta(self.conn, "llm_notice_ack", self._now().isoformat(timespec="seconds"))
+            set_meta(self.conn, "llm_notice_version", NOTICE_VERSION)
 
     # ---- 예산 ----
     def budget_status(self) -> BudgetStatus:

@@ -81,3 +81,38 @@ def check_connections(core) -> list[tuple[str, bool, str]]:
     else:
         out.append((f"LLM ({provider})", False, "키 없음 — 요약·설명 없이 검색·이력 기능은 동작"))
     return out
+
+
+@dataclass
+class ForeignJob:
+    """해외 법령 검색(수 분)을 백그라운드에서 돌린다. 마지막 결과를 내보내기용으로 보관."""
+    state: str = "idle"
+    started: str | None = None
+    finished: str | None = None
+    progress: dict[str, tuple[int, int]] = field(default_factory=dict)
+    result: object | None = None
+    error: str = ""
+    _thread: threading.Thread | None = None
+
+    def start(self, core, plan, countries: list[str], tier1: bool) -> bool:
+        if self.state == "running":
+            return False
+        self.state, self.progress, self.result, self.error = "running", {}, None, ""
+        self.started, self.finished = datetime.now().isoformat(timespec="seconds"), None
+
+        def run() -> None:
+            from ..foreign.search import run as run_search
+
+            try:
+                self.result = run_search(core, plan, countries=countries, check_tier1=tier1,
+                                         progress=lambda n, d, t: self.progress.__setitem__(n, (d, t)))
+                self.state = "done"
+            except Exception as e:
+                self.error = f"{type(e).__name__}: {e}"
+                self.state = "error"
+            finally:
+                self.finished = datetime.now().isoformat(timespec="seconds")
+
+        self._thread = threading.Thread(target=run, name="lawscope-foreign", daemon=True)
+        self._thread.start()
+        return True
