@@ -258,9 +258,45 @@
 
 ---
 
-## 3. 해외 법령 소스
+## 3. 해외 법령 소스 (M3용 — M3는 M1·M2 데모 이후로 미룸, PLAN §11)
 
-(조사 중 — 결과 반영 예정)
+- 조사일 2026-12-05. 구현 전에(M3 착수 시) 엔드포인트·한도·라이선스를 다시 확인한다.
+- 표기: [live] 실제 요청으로 확인, [doc] 공식 문서, [2차] 비공식 자료, **미확인**
+
+### 3.1 소스별 요약
+
+| 소스 | 접근 방식 | 형식·스키마 | 키 | 한도 | 라이선스 | 구조 인코딩 |
+|---|---|---|---|---|---|---|
+| 미국 OLRC uscode.house.gov | 벌크 zip (예: `download/releasepoints/us/pl/119/149/xml_usc52@119-149.zip`, 전체 `xml_uscAll`) [live] | USLM 1.0 XML (`USLM-1.0.15.xsd`) | 불필요 | 명시 없음 | 퍼블릭 도메인(17 USC §105) | `<section identifier="/us/usc/t52/s30106">`, `<subsection>`, `<paragraph>`, `<num value=…>`. **헌법은 USC XML에 없음** |
+| 미국 api.govinfo.gov | REST `/collections`, `/packages/{id}/summary`, `/granules`, `POST /search`(전문 검색) | JSON. USCODE 패키지는 htm/pdf/mods(XML 링크 없음) | api.data.gov 키(https://www.govinfo.gov/api-signup) | 문서마다 다름(키당 1,000/h 또는 36,000/h, **미확인**). DEMO_KEY 30/h·50/day | 퍼블릭 도메인 | granule = 섹션 |
+| 영국 legislation.gov.uk | 문서 URI 뒤 `/data.xml`, `/data.akn`, `/data.feed`. 검색 `/search/data.feed?text=` [live] | CLML(`legislation.xsd`), Akoma Ntoso 3.0, Atom | 불필요 | 5분당 1,500회, robots Crawl-delay 5, User-Agent에 연락처 필요 | OGL v3.0 | CLML `P1`=section, `P2`=subsection. AKN `eId="section-1-1"`. 미반영 개정은 `UnappliedEffects`. 성문 헌법 없음 |
+| 독일 gesetze-im-internet.de | 목록 `gii-toc.xml`(6,152건, 매일 갱신), 법령별 `/{약칭}/xml.zip` [live] | 자체 DTD `gii-norm.dtd` 1.01 | 불필요 | 명시 없음 | 명시 문구 없음(**미확인**) | `<norm>` 하나 = § 하나(`<enbez>§ 9</enbez>`). Absatz는 `(1)` 텍스트라 정규식 분리. 연방법·기본법만 |
+| 독일 NeuRIS(시험 서비스) | REST `/v1/legislation?searchTerm=`, ELI 경로, `/v1/bulk-zip-links` | JSON-LD, LegalDocML.de 1.9(AKN 기반) | 불필요 | 600/min/IP | **미확인** | `akn:article`·`akn:paragraph` eId로 Absatz까지 구조화. 현행법만 |
+| 프랑스 DILA LEGI 덤프 | https://echanges.dila.gouv.fr/OPENDATA/LEGI/ 전체본 약 1.2GB + 일별 증분 | XML(Légifrance DTD) | 불필요 | — | Licence Ouverte 2.0 | `LEGIARTI`의 `<NUM>`(예 L222-2-1), 상위 계층 `CONTEXTE/TM`, 버전 이력 포함. alinéa 태그 없음. 1958년 헌법 포함 여부 **미확인** |
+| 프랑스 Légifrance API(PISTE) | `api.piste.gouv.fr/dila/legifrance/lf-engine-app/`(`/search`, `/consult/*`) | JSON | OAuth2 client_credentials(`oauth.piste.gouv.fr/api/oauth/token`) | 수치 **미확인**, 초과 시 429 | Licence Ouverte 2.0 + 이용약관 | LEGI와 같은 ID. 웹사이트는 Cloudflare로 자동 수집 불가 |
+| 일본 e-Gov 法令API v2 | `/api/2/laws`, `/law_data/{id}`(예 `elm=MainProvision-Article_5`), `/keyword`(전문 검색), 벌크 다운로드 [live] | 法令標準XML / JSON(본문은 base64 XML) | 불필요 | 명시 없음 | 公共データ利用規約 1.0(CC BY 호환) | `<Article Num>`, `<Paragraph Num>`, `<Item Num>`. **헌법 포함**(`321CONSTITUTION`) |
+| 일본 Japanese Law Translation | 법령별 txt/pdf/docx 다운로드(API **미확인**) | HTML class가 법령XML 요소명 | 불필요(세션 쿠키) | **미확인** | PDL1.0. 번역은 비공식 참고 | — |
+| EU Cellar | SPARQL `publications.europa.eu/webapi/rdf/sparql`, REST `/resource/celex/{CELEX}`(Accept 헤더) | RDF, XHTML, notice XML | 불필요 | **미확인**(무거운 쿼리 타임아웃) | 2011/833/EU, 콘텐츠 CC BY 4.0[2차] | XHTML `id="art_1"`. 원본과 통합본 class 체계가 달라 파서 2개 |
+| 캐나다 Justice Laws | `/eng/XML/{id}.xml`, 목록 `Legis.xml`, 벌크 GitHub `justicecanada/laws-lois-xml` | 자체 XML(`lims:`) | 불필요 | 명시 없음 | Reproduction of Federal Law Order, OGL-Canada | `<Section><Label>15</Label><Subsection><Label>(1)`. 연방만. 헌법 XML은 404 |
+| 호주 Federal Register of Legislation | OData `api.prod.legislation.gov.au/v1/`(Titles, Versions, Documents, Search) | 메타 JSON, 본문 Word/PDF/EPUB(XML 없음) | 불필요 | Crawl-delay 10 | CC BY 4.0 | 구조화 XML 없음 → docx 파싱 필요 |
+| 뉴질랜드 | `api.legislation.govt.nz/v0/works`(`search_field=content`), `/versions` | JSON + html/pdf/xml 링크 | **필요**(키 없이 401 [live]). 이메일 신청[2차] | 키당 10,000/day | **미확인** | XML 스키마 **미확인** |
+
+### 3.2 자동 수집이 막힌 사이트
+- Légifrance 웹(Cloudflare), EUR-Lex 웹·legislation.govt.nz 웹(AWS WAF)은 프로그램 요청에 챌린지를 건다 → **API·벌크만 사용**. 우회하지 않는다.
+- NeuRIS는 robots.txt `Disallow: /`이나 API 사용은 공식 문서가 허용.
+
+### 3.3 lexifina/global-law — https://github.com/lexifina/global-law [repo]
+- 국가별 저장소를 묶은 메타 저장소(법령·판례 1,091개 corpus, 9개 관할 + 하위 관할). 조문별 Markdown, git commit 1개 = 시행일 1개
+- 라이선스: 메타 저장소 CC0, 텍스트는 국가별 저장소 조건(예: 미국 본문 퍼블릭 도메인)
+- 최신성: 자체 FRESHNESS.md 기준 국가법 405개 중 current 15개, stale 249개
+- 번호가 텍스트 접두(`- (a)`)에만 있고 구조 태그 없음
+- 판단: **1차 소스로 쓰지 않음**. 공식 소스 파싱 참고, 교차 검증 보조로만 사용
+
+### 3.4 미확인
+- govinfo 키당 실제 한도, PISTE 쿼터
+- 독일 GII·NeuRIS, 뉴질랜드 라이선스
+- LEGI의 1958년 헌법 포함, 캐나다 헌법 XML 제공 여부
+- 영국 연구용 벌크 접근 조건(접속 시 401)
 
 ---
 
