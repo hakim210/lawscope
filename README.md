@@ -78,8 +78,8 @@ lawscope history trace 공직선거법 -k 사전투표 --around 2013 --explain -
 # 1) 의존 패키지 버전 고정 목록 (torch·sentence-transformers 등 개발용 제외)
 .\.venv\Scripts\python -m pip freeze --exclude-editable | Select-String -NotMatch '^(torch|sentence-transformers|transformers|nvidia|triton|huggingface|safetensors|scipy|scikit|pytest|respx|pyyaml|iniconfig|pluggy|sympy|mpmath|networkx|joblib|threadpoolctl|regex|tqdm|fsspec|filelock|setuptools)' | Out-File -Encoding utf8 dist\_build\constraints.txt
 # 2) 꾸러미 (DB는 개인 기록·키를 지우고 키 값 검사를 통과해야 포함됨)
-.\.venv\Scripts\python toolsuild_bundle.py --target win   # dist\LawScope_Windows.zip
-.\.venv\Scripts\python toolsuild_bundle.py --target mac   # dist\LawScope_Mac.tar.gz (Apple Silicon, macOS 14+)
+.\.venv\Scripts\python tools\build_bundle.py --target win   # dist\LawScope_Windows.zip
+.\.venv\Scripts\python tools\build_bundle.py --target mac   # dist\LawScope_Mac.tar.gz (Apple Silicon, macOS 14+)
 ```
 
 ## 테스트
