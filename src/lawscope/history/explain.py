@@ -10,7 +10,7 @@ import hashlib
 import re
 from datetime import datetime
 
-from ..core.llm_client import BudgetExceeded, LLMError, LLMUnavailable, NoticeNotAcknowledged
+from ..core.llm_client import BudgetExceeded, LLMError, LLMUnavailable, NoticeNotAcknowledged, sdk_error_note
 from ..core.models import Field, Status
 from ..core.tokenize_ko import split_sentences, tokenize
 from .diff import changed_parts
@@ -78,7 +78,7 @@ def explain_entry(app, res, e) -> None:
         e.explanation = Field(value=None, status=Status.ERROR, note=f"설명 실패: {ex}")
         return
     except Exception as ex:
-        e.explanation = Field(value=None, status=Status.ERROR, note=f"설명 실패: {type(ex).__name__}")
+        e.explanation = Field(value=None, status=Status.ERROR, note=sdk_error_note("설명", ex))
         return
     text = r.text.strip()
     bad = re.findall(r"제\s*\d+\s*(?:조|호)", text)

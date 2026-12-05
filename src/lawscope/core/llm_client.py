@@ -310,3 +310,11 @@ class LLMClient:
                  reply.output_tokens if reply else None, cost, int(ok), str(path)),
             )
             self.conn.commit()
+
+
+def sdk_error_note(what: str, e: Exception) -> str:
+    """공급사 SDK 예외를 사용자용 문구로. 요청 한도(429)는 잠시 후 다시 하면 되므로 따로 안내한다."""
+    msg = str(e)
+    if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "rate" in msg.lower():
+        return f"{what} 실패: LLM 요청 한도 초과(무료 등급 분당 한도 등) — 잠시 후 다시 조회하면 이어서 채웁니다"
+    return f"{what} 실패: {type(e).__name__}"

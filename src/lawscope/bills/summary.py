@@ -9,7 +9,7 @@ import hashlib
 import re
 from datetime import datetime
 
-from ..core.llm_client import BudgetExceeded, LLMError, LLMUnavailable, NoticeNotAcknowledged
+from ..core.llm_client import BudgetExceeded, LLMError, LLMUnavailable, NoticeNotAcknowledged, sdk_error_note
 from ..core.models import Field, Status
 
 SYSTEM = (
@@ -56,7 +56,7 @@ def summarize(app, bill_no: str, source_text: str | None) -> Field[str]:
     except LLMError as e:
         return Field(value=None, status=Status.ERROR, note=f"요약 실패: {e}")
     except Exception as e:  # 공급사 SDK 오류(429 등)
-        return Field(value=None, status=Status.ERROR, note=f"요약 실패: {type(e).__name__}")
+        return Field(value=None, status=Status.ERROR, note=sdk_error_note("요약", e))
     summary = r.text.strip()
     with app.llm_lock:
         app.db.execute(
