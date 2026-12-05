@@ -25,6 +25,13 @@ from ..core.search import DocInput
 
 CURRENT_AGE_MAX_AGE_S = 6 * 3600
 
+# 진행 막대용 콜백: (작업 이름, 완료 수, 전체 수)
+ProgressFn = Callable[[str, int, int], None]
+
+
+def _noop(name: str, done: int, total: int) -> None:
+    pass
+
 
 @dataclass
 class SyncReport:
@@ -74,7 +81,8 @@ def _upsert_bills(conn, rows: list[dict]) -> None:
     conn.commit()
 
 
-def sync_age(app, age: int, report: SyncReport, *, log: Callable[[str], None], summaries: bool, alt_links: bool) -> None:
+def sync_age(app, age: int, report: SyncReport, *, log: Callable[[str], None], summaries: bool, alt_links: bool,
+             progress: ProgressFn = _noop) -> None:
     conn = app.db
     asm = app.assembly
     is_current = age == current_age()
@@ -138,7 +146,9 @@ def sync_age(app, age: int, report: SyncReport, *, log: Callable[[str], None], s
         with ThreadPoolExecutor(max_workers=workers) as ex:
             futs = {ex.submit(asm.get_summary, no): no for no in todo}
             try:
+                progress(f"{age}대 제안이유", 0, len(todo))
                 for i, fut in enumerate(as_completed(futs), 1):
+                    progress(f"{age}대 제안이유", i, len(todo))
                     no = futs[fut]
                     text, _ = fut.result()
                     with app.db_lock:
@@ -151,7 +161,6 @@ def sync_age(app, age: int, report: SyncReport, *, log: Callable[[str], None], s
                     if i % 500 == 0:
                         with app.db_lock:
                             conn.commit()
-                        log(f"  {i}/{len(todo)}")
             except AssemblyDailyLimit:
                 for f in futs:
                     f.cancel()
@@ -168,7 +177,8 @@ def sync_age(app, age: int, report: SyncReport, *, log: Callable[[str], None], s
         alts = conn.execute(
             "SELECT bill_id FROM bills WHERE age=? AND proposer_kind='위원장' AND name LIKE '%(대안)%'", (age,)).fetchall()
         links = 0
-        for (alt_id,) in alts:
+        for n_alt, (alt_id,) in enumerate(alts, 1):
+            progress(f"{age}대 대안 연결", n_alt, len(alts))
             for r in asm.list_absorbed_bills(alt_id, age):
                 if r.get("BILL_ID") and r["BILL_ID"] != alt_id:
                     conn.execute("INSERT OR IGNORE INTO bill_alt_links(orig_bill_id, alt_bill_id, source) VALUES(?,?,?)",
@@ -182,7 +192,8 @@ def sync_age(app, age: int, report: SyncReport, *, log: Callable[[str], None], s
     report.per_age[age] = stats
 
 
-def index_bills(app, ages: list[int], *, log: Callable[[str], None], reindex: bool = False) -> int:
+def index_bills(app, ages: list[int], *, log: Callable[[str], None], reindex: bool = False,
+                progress: ProgressFn = _noop) -> int:
     """제안이유가 바뀌었거나 아직 색인되지 않은 의안만 색인한다. reindex=True면 해당 대수를 모두 다시 색인."""
     conn = app.db
     idx = app.search_index()
@@ -198,17 +209,18 @@ def index_bills(app, ages: list[int], *, log: Callable[[str], None], reindex: bo
     rows = conn.execute(q, ages).fetchall()
     log(f"색인 대상 {len(rows)}건")
     docs = (DocInput(r[0], r[3], r[1], date_to_int(parse_date(r[2]))) for r in rows)
-    stats = idx.index_documents("bill", docs, progress=lambda n: log(f"  색인 {n}/{len(rows)}") if n % 5120 == 0 else None)
+    progress("색인", 0, len(rows))
+    stats = idx.index_documents("bill", docs, progress=lambda n: progress("색인", n, len(rows)))
     return stats.docs
 
 
 def sync_bills(app, ages: list[int], *, summaries: bool = True, alt_links: bool = True, index: bool = True,
-               reindex: bool = False, log: Callable[[str], None] = print) -> SyncReport:
+               reindex: bool = False, log: Callable[[str], None] = print, progress: ProgressFn = _noop) -> SyncReport:
     t0 = datetime.now()
     report = SyncReport(ages=list(ages))
     try:
         for age in ages:
-            sync_age(app, age, report, log=log, summaries=summaries, alt_links=alt_links)
+            sync_age(app, age, report, log=log, summaries=summaries, alt_links=alt_links, progress=progress)
     except AssemblyDailyLimit as e:
         report.stopped_reason = f"호출 한도 도달({e.code}). 다음 실행 때 이어서 수집합니다."
         log(report.stopped_reason)
@@ -216,6 +228,29 @@ def sync_bills(app, ages: list[int], *, summaries: bool = True, alt_links: bool 
         report.stopped_reason = f"국회 API 오류: {e}"
         log(report.stopped_reason)
     if index:
-        report.indexed_docs = index_bills(app, ages, log=log, reindex=reindex)
+        report.indexed_docs = index_bills(app, ages, log=log, reindex=reindex, progress=progress)
     report.seconds = (datetime.now() - t0).total_seconds()
     return report
+
+
+@dataclass
+class AgeStatus:
+    age: int
+    bills: int
+    summaries_done: int  # 제안이유 조회 완료(원문 없음 포함)
+    summaries_text: int  # 원문 있음
+    indexed: int
+
+
+def sync_status(conn) -> list[AgeStatus]:
+    """DB에 쌓인 양으로 수집·색인 진행률을 계산한다(수집 중에도 읽기만 하므로 안전)."""
+    out = []
+    for t in term_periods():
+        bills = conn.execute("SELECT COUNT(*) FROM bills WHERE age=?", (t.age,)).fetchone()[0]
+        done, text = conn.execute(
+            """SELECT COUNT(s.bill_no), COALESCE(SUM(CASE WHEN s.text IS NOT NULL AND s.text != '' THEN 1 ELSE 0 END),0)
+               FROM bills b JOIN bill_summaries s ON s.bill_no=b.bill_no WHERE b.age=?""", (t.age,)).fetchone()
+        idx = conn.execute("SELECT COUNT(*) FROM documents WHERE doc_type='bill' AND grp=? AND text != ''",
+                           (t.age,)).fetchone()[0]
+        out.append(AgeStatus(t.age, bills, done, text, idx))
+    return out

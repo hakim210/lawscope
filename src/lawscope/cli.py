@@ -109,6 +109,104 @@ bills_app = typer.Typer(help="M1 의안 수집·검색", no_args_is_help=True)
 app.add_typer(bills_app, name="bills")
 
 
+class _progress_bars:
+    """tqdm처럼 진행 막대를 보여 준다. 터미널이 아니면(파일로 출력) 10% 단위로 한 줄씩 기록."""
+
+    def __init__(self):
+        from rich.progress import BarColumn, MofNCompleteColumn, Progress, TaskProgressColumn, TextColumn, \
+            TimeElapsedColumn, TimeRemainingColumn
+
+        self.tty = console.is_terminal
+        self.tasks: dict[str, int] = {}
+        self.last_pct: dict[str, int] = {}
+        self.prog = Progress(TextColumn("{task.description}"), BarColumn(), TaskProgressColumn(), MofNCompleteColumn(),
+                             TextColumn("경과"), TimeElapsedColumn(), TextColumn("남음"), TimeRemainingColumn(),
+                             console=console) if self.tty else None
+
+    def __enter__(self):
+        if self.prog:
+            self.prog.start()
+        return self
+
+    def __exit__(self, *exc):
+        if self.prog:
+            self.prog.stop()
+
+    def __call__(self, name: str, done: int, total: int) -> None:
+        if self.prog:
+            if name not in self.tasks:
+                self.tasks[name] = self.prog.add_task(name, total=total or 1)
+            self.prog.update(self.tasks[name], completed=done, total=total or 1)
+            return
+        pct = int(100 * done / total) if total else 100
+        if pct // 10 != self.last_pct.get(name, -1) // 10 or done == total:
+            self.last_pct[name] = pct
+            console.print(f"  {name}: {done}/{total} ({pct}%)")
+
+
+@bills_app.command("status")
+def bills_status(watch: bool = typer.Option(False, "--watch", help="5초마다 새로 고침(끝내려면 Ctrl+C)")):
+    """수집·색인 진행률(DB 기준). 수집이 돌고 있는 중에도 확인할 수 있다."""
+    import time
+
+    from rich.live import Live
+    from rich.progress_bar import ProgressBar
+
+    from .bills.sync import sync_status
+    from .core.store import open_db
+
+    a = make_app()
+    expected: dict[int, int] = {}
+
+    def expected_total(age: int, have: int) -> int:
+        """아직 목록을 받지 않은 대수는 API의 전체 건수(list_total_count)로 분모를 채운다."""
+        if have:
+            return have
+        if age not in expected:
+            try:
+                expected[age] = a.assembly.total("TVBPMBILL11", {"AGE": str(age)}, max_age_s=86400)
+            except Exception:
+                expected[age] = 0
+        return expected[age]
+
+    def table():
+        conn = open_db(a.config.db_path)  # 읽기 전용으로 짧게 연다
+        try:
+            rows = sync_status(conn)
+        finally:
+            conn.close()
+        for r in rows:
+            r.bills_expected = expected_total(r.age, r.bills)
+        t = Table(title=f"의안 수집·색인 진행률 ({time.strftime('%H:%M:%S')})")
+        for col in ("대수", "법률안", "제안이유 조회", "", "색인", ""):
+            t.add_column(col)
+        tb = tsd = tix = ttx = 0
+        for r in rows:
+            n = r.bills_expected
+            tb, tsd, tix, ttx = tb + n, tsd + r.summaries_done, tix + r.indexed, ttx + r.summaries_text
+            t.add_row(f"제{r.age}대", f"{n:,}" + ("" if r.bills else " (목록 대기)"),
+                      ProgressBar(total=max(n, 1), completed=r.summaries_done, width=24),
+                      f"{r.summaries_done:,}/{n:,} ({100 * r.summaries_done / n if n else 0:.0f}%)",
+                      ProgressBar(total=max(r.summaries_text, 1), completed=r.indexed, width=24),
+                      f"{r.indexed:,}/{r.summaries_text:,}")
+        t.add_row("합계", f"{tb:,}", ProgressBar(total=max(tb, 1), completed=tsd, width=24),
+                  f"{tsd:,}/{tb:,} ({100 * tsd / tb if tb else 0:.0f}%)",
+                  ProgressBar(total=max(ttx, 1), completed=tix, width=24), f"{tix:,}/{ttx:,}")
+        return t
+
+    if not watch:
+        console.print(table())
+        console.print("[dim]'목록 대기'는 아직 받지 않은 대수로, 건수는 API의 전체 건수입니다. 색인 열의 분모는 원문이 있는 의안 수입니다.[/dim]")
+        return
+    with Live(table(), console=console, refresh_per_second=1) as live:
+        try:
+            while True:
+                time.sleep(5)
+                live.update(table())
+        except KeyboardInterrupt:
+            pass
+
+
 @bills_app.command("sync")
 def bills_sync(
     term: str = typer.Option("13-22", help="수집할 대수 범위, 예: 13-22, 21"),
@@ -121,7 +219,9 @@ def bills_sync(
 
     lo, hi = parse_term_range(term)
     a = make_app()
-    r = sync_bills(a, list(range(lo, hi + 1)), index=not no_index, reindex=reindex, log=lambda m: console.print(m))
+    with _progress_bars() as prog:
+        r = sync_bills(a, list(range(lo, hi + 1)), index=not no_index, reindex=reindex,
+                       log=lambda m: console.print(m), progress=prog)
     console.print(f"완료: 법률안 {r.bills}건, 제안이유 신규 {r.summaries_fetched}건(없음 {r.summaries_missing}), "
                   f"대안 연결 {r.alt_links}건, 색인 {r.indexed_docs}건, {r.seconds:.0f}초")
     if r.stopped_reason:
