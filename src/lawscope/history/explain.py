@@ -26,22 +26,45 @@ MAX_DIFF_CHARS = 3500
 MAX_REASON_CHARS = 3000
 
 
-def _evidence_sentences(reason: str, changes, k: int = 2) -> list[str]:
-    """제안이유 문장 중 이번 변경(추가·삭제된 글자)과 어휘가 가장 많이 겹치는 문장을 원문 그대로 고른다."""
+def _evidence_sentences(reason: str, changes, replacements=(), k: int = 2) -> list[str]:
+    """제안이유 문장 중 이번 변경과 가장 관련 있는 문장을 원문 그대로 고른다.
+
+    '바뀐 표현'(키워드 모드)이 있으면 그 낱말(옛 표현·새 표현)이 들어 있는 문장을 우선한다.
+    없으면 추가·삭제된 글자와 어휘가 많이 겹치는 문장을 고른다.
+    """
+    prio: set[str] = set()
+    for a, b, _ in replacements:
+        prio |= set(tokenize(a)) | set(tokenize(b))
     words: set[str] = set()
     for c in changes:
         dels, ins = changed_parts(c.segments)
         for t in dels + ins:
             words |= set(tokenize(t))
-    if not words:
+    if not words and not prio:
         return []
     scored = []
     for s in split_sentences(reason):
         toks = set(tokenize(s))
-        if toks:
-            scored.append((len(words & toks) / (len(toks) ** 0.5), s))
+        if not toks:
+            continue
+        p = len(prio & toks)
+        if prio and not p:
+            continue
+        scored.append((2 * p + len(words & toks) / (len(toks) ** 0.5), s))
     scored.sort(key=lambda x: -x[0])
     return [s for sc, s in scored[:k] if sc > 0]
+
+
+def _evidence_changes(e, k: int = 2):
+    """근거로 보여 줄 조문 변경: '바뀐 표현'의 새 표현이 들어간 변경을 우선하고, 짧은(읽기 쉬운) 것부터."""
+    targets = [b for _, b, _ in e.replacements if b and b != "(삭제)"]
+
+    def key(c):
+        ins = "".join(changed_parts(c.segments)[1])
+        hits = sum(1 for t in targets if t in ins)
+        return (-hits, len(c.diff_text(25)))
+
+    return sorted(e.changes, key=key)[:k] if targets else e.changes[:k]
 
 
 def explain_entry(app, res, e) -> None:
@@ -49,9 +72,9 @@ def explain_entry(app, res, e) -> None:
     reason = ""
     if e.match.status == Status.OK and e.match.bills:
         reason = bill_summary_text(app.db, e.match.bills[0].bill_no) or ""
-    e.evidence = [f"{c.label()}: {c.diff_text(25)}" for c in e.changes[:2]]
+    e.evidence = [f"{c.label()}: {c.diff_text(25)}" for c in _evidence_changes(e)]
     if reason:
-        e.evidence += _evidence_sentences(reason, e.changes)
+        e.evidence += _evidence_sentences(reason, e.changes, e.replacements)
     repl = "\n".join(f"- '{x}' → '{y}' ({n}곳)" for x, y, n in e.replacements)
     key = hashlib.sha256(f"{PROMPT_HASH}|{e.version.mst}|{diff_txt}|{repl}|{reason[:200]}".encode("utf-8")).hexdigest()
     hit = app.db.execute("SELECT text FROM history_llm WHERE cache_key=?", (key,)).fetchone()
