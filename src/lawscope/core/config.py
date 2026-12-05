@@ -23,7 +23,8 @@ DEFAULTS: dict[str, Any] = {
     },
     "assembly": {"daily_call_cap": 150000, "workers": 4},
     "embedding": {"korean_model": "snowflake-ko", "device": "auto", "batch_size": 32,
-                  "backend": "auto", "onnx_dir": "data/onnx/snowflake-ko-int8"},
+                  "backend": "auto", "onnx_dir": "data/onnx/snowflake-ko-int8",
+                  "vec_storage": "int8"},
     "search": {"rrf_k": 60, "candidate_k": 200, "chunk_max_chars": 1200, "chunk_max_sents": 5},
     "llm": {
         "provider": "anthropic",

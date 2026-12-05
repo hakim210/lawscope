@@ -262,6 +262,33 @@ def bills_search(
         console.print(f"저장: {written}" if path else written)
 
 
+index_app = typer.Typer(help="검색 색인 관리", no_args_is_help=True)
+app.add_typer(index_app, name="index")
+
+
+@index_app.command("convert")
+def index_convert(to: str = typer.Option("int8", "--to", help="저장 형식 (int8만 지원)"),
+                  vacuum: bool = typer.Option(True, "--vacuum/--no-vacuum", help="변환 후 DB 파일 크기 줄이기")):
+    """저장된 벡터 형식을 바꾼다(다시 계산하지 않음). float32 → int8이면 벡터 용량이 약 1/4로 준다."""
+    import time
+
+    a = make_app()
+    db_path = a.config.db_path
+    before = db_path.stat().st_size
+    idx = a.search_index()
+    if idx.vec_storage == to:
+        console.print(f"이미 {to} 형식입니다.")
+        return
+    t = time.time()
+    with _progress_bars() as prog:
+        n = idx.convert_vec_storage(to, progress=lambda d, tot: prog("벡터 변환", d, tot))
+    console.print(f"벡터 {n:,}개를 {to}로 바꿨습니다 ({time.time() - t:.0f}초).")
+    if vacuum:
+        console.print("DB 파일 정리(VACUUM) 중… 몇 분 걸릴 수 있습니다.")
+        a.db.execute("VACUUM")
+    console.print(f"DB 크기: {before / 1e9:.2f}GB → {db_path.stat().st_size / 1e9:.2f}GB")
+
+
 eval_app = typer.Typer(help="평가", no_args_is_help=True)
 app.add_typer(eval_app, name="eval")
 

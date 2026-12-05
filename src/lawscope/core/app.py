@@ -78,7 +78,8 @@ class App:
                           onnx_dir=onnx_dir, backend=self.config.get("embedding.backend", "auto"))
         s = self.config.get("search")
         return SearchIndex(self.db, enc, rrf_k=s["rrf_k"], candidate_k=s["candidate_k"],
-                           chunk_max_sents=s["chunk_max_sents"], chunk_max_chars=s["chunk_max_chars"])
+                           chunk_max_sents=s["chunk_max_sents"], chunk_max_chars=s["chunk_max_chars"],
+                           vec_storage=self.config.get("embedding.vec_storage", "int8"))
 
 
 def make_app(home=None, use_keyring: bool = True) -> App:

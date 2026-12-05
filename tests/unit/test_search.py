@@ -77,3 +77,40 @@ def test_model_mismatch_detected(db):
 
     with pytest.raises(IndexModelMismatch):
         SearchIndex(db, HashEncoder(32))
+
+
+def test_int8_is_default_and_float32_supported(db):
+    from lawscope.core.store import get_meta
+
+    idx = make(db)
+    assert idx.vec_storage == "int8" and get_meta(db, "vec_storage") == "int8"
+    blob = db.execute("SELECT embedding FROM chunks_vec LIMIT 1").fetchone()[0]
+    assert len(blob) == 64  # int8: 차원당 1바이트
+
+
+def test_convert_float32_to_int8_keeps_ranking(db):
+    from lawscope.core.store import get_meta
+
+    idx = SearchIndex(db, HashEncoder(64), chunk_max_sents=2, chunk_max_chars=200, vec_storage="float32")
+    idx.index_documents("bill", DOCS)
+    before = [h.doc_key for h in idx.search("여성 비례대표 후보 순번", "bill", top_k=4)]
+    n_chunks = db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
+    seen = []
+    assert idx.convert_vec_storage("int8", progress=lambda d, t: seen.append((d, t)), batch=2) == n_chunks
+    assert seen[-1] == (n_chunks, n_chunks)
+    assert get_meta(db, "vec_storage") == "int8"
+    assert db.execute("SELECT COUNT(*) FROM chunks_vec").fetchone()[0] == n_chunks
+    # 다시 열면 저장된 형식(int8)을 따른다
+    idx2 = SearchIndex(db, HashEncoder(64), vec_storage="float32")
+    assert idx2.vec_storage == "int8"
+    assert [h.doc_key for h in idx2.search("여성 비례대표 후보 순번", "bill", top_k=4)][0] == before[0]
+    ev = idx2.select_evidence("여성 홀수 순번", "bill", "A", k=1)
+    assert ev and ev[0].text in DOCS[0].text
+    assert idx2.convert_vec_storage("int8") == 0
+
+
+def test_legacy_index_without_storage_meta_is_float32(db):
+    idx = SearchIndex(db, HashEncoder(64), vec_storage="float32")
+    idx.index_documents("bill", DOCS[:1])
+    db.execute("DELETE FROM meta WHERE key='vec_storage'")
+    assert SearchIndex(db, HashEncoder(64)).vec_storage == "float32"

@@ -24,6 +24,17 @@ class IndexModelMismatch(RuntimeError):
     pass
 
 
+VEC_STORAGES = ("int8", "float32")
+
+
+def quantize_int8(v: np.ndarray) -> np.ndarray:
+    """벡터마다 최대 절댓값을 127로 맞춰 int8로 바꾼다. 코사인 유사도는 벡터 크기와 무관하므로 반올림 오차만 남는다."""
+    v = np.atleast_2d(np.asarray(v, dtype=np.float32))
+    m = np.abs(v).max(axis=1, keepdims=True)
+    m[m == 0] = 1.0
+    return np.clip(np.round(v / m * 127.0), -127, 127).astype(np.int8)
+
+
 @dataclass
 class DocInput:
     doc_key: str
@@ -86,34 +97,107 @@ class SearchIndex:
         candidate_k: int = 200,
         chunk_max_sents: int = 5,
         chunk_max_chars: int = 1200,
+        vec_storage: str = "int8",
     ):
+        if vec_storage not in VEC_STORAGES:
+            raise ValueError(f"vec_storage는 {VEC_STORAGES} 중 하나여야 합니다: {vec_storage}")
         self.conn = conn
         self.encoder = encoder
         self.rrf_k = rrf_k
         self.candidate_k = candidate_k
         self.chunk_max_sents = chunk_max_sents
         self.chunk_max_chars = chunk_max_chars
+        self.vec_storage = vec_storage  # 새 인덱스에만 적용. 기존 인덱스는 저장된 형식을 따른다
         self._ensure_vec_table()
 
     # ---------- 스키마 ----------
     def _ensure_vec_table(self) -> None:
         model = get_meta(self.conn, "vec_model")
         if model is None:
-            self.conn.execute(
-                f"""CREATE VIRTUAL TABLE IF NOT EXISTS chunks_vec USING vec0(
-                      chunk_id integer primary key,
-                      embedding float[{self.encoder.dim}] distance_metric=cosine,
-                      doc_type text partition key,
-                      grp integer,
-                      day integer)"""
-            )
+            self._create_vec_table("chunks_vec", self.vec_storage)
             set_meta(self.conn, "vec_model", self.encoder.name)
             set_meta(self.conn, "vec_dim", str(self.encoder.dim))
-        elif model != self.encoder.name:
+            set_meta(self.conn, "vec_storage", self.vec_storage)
+        else:
+            # vec_storage 기록이 없으면 int8 도입 전에 만든 float32 인덱스
+            self.vec_storage = get_meta(self.conn, "vec_storage") or "float32"
+        if model is not None and model != self.encoder.name:
             raise IndexModelMismatch(
                 f"인덱스는 '{model}' 모델로 만들어졌습니다. 현재 인코더 '{self.encoder.name}'와 다릅니다. "
                 "같은 모델을 쓰거나 인덱스를 다시 만드세요."
             )
+
+    def _create_vec_table(self, name: str, storage: str) -> None:
+        col = "int8" if storage == "int8" else "float"
+        self.conn.execute(
+            f"""CREATE VIRTUAL TABLE IF NOT EXISTS {name} USING vec0(
+                  chunk_id integer primary key,
+                  embedding {col}[{self.encoder.dim}] distance_metric=cosine,
+                  doc_type text partition key,
+                  grp integer,
+                  day integer)"""
+        )
+
+    def _vec_param(self, vec: np.ndarray) -> tuple[str, bytes]:
+        """(SQL 자리표시자, 값). int8은 vec_int8()로 감싸야 sqlite-vec이 형식을 안다."""
+        if self.vec_storage == "int8":
+            return "vec_int8(?)", quantize_int8(vec)[0].tobytes()
+        return "?", sqlite_vec.serialize_float32(np.asarray(vec, dtype=np.float32).tolist())
+
+    def _vec_from_blob(self, blob: bytes) -> np.ndarray:
+        if self.vec_storage == "int8":
+            v = np.frombuffer(blob, dtype=np.int8).astype(np.float32)
+            n = float(np.linalg.norm(v))
+            return v / n if n else v
+        return np.frombuffer(blob, dtype=np.float32)
+
+    def convert_vec_storage(self, storage: str = "int8", progress: Callable[[int, int], None] | None = None,
+                            batch: int = 5000) -> int:
+        """저장된 벡터를 다시 계산하지 않고 형식만 바꾼다(float32 → int8). 바꾼 벡터 수를 돌려준다.
+
+        임시 테이블에 먼저 다 옮긴 뒤 원래 테이블을 바꾸므로, 중간에 멈춰도 원래 벡터는 남는다.
+        """
+        if storage not in VEC_STORAGES:
+            raise ValueError(storage)
+        if storage == self.vec_storage:
+            return 0
+        if storage == "float32":
+            raise ValueError("int8 → float32 변환은 정밀도를 되돌릴 수 없어 지원하지 않습니다. 다시 색인하세요.")
+        total = self.conn.execute("SELECT COUNT(*) FROM chunks_vec").fetchone()[0]
+        old = self.vec_storage
+        self.conn.execute("DROP TABLE IF EXISTS chunks_vec_tmp")
+        self._create_vec_table("chunks_vec_tmp", storage)
+
+        def copy(src: str, dst: str, src_storage: str) -> None:
+            self.vec_storage = src_storage
+            done = 0
+            cur = self.conn.execute(f"SELECT chunk_id, embedding, doc_type, grp, day FROM {src}")
+            while rows := cur.fetchmany(batch):
+                vecs = np.stack([self._vec_from_blob(r[1]) for r in rows])
+                q = quantize_int8(vecs)
+                self.conn.executemany(
+                    f"INSERT INTO {dst}(chunk_id, embedding, doc_type, grp, day) VALUES(?, vec_int8(?), ?, ?, ?)",
+                    [(r[0], q[j].tobytes(), r[2], r[3], r[4]) for j, r in enumerate(rows)])
+                done += len(rows)
+                if progress:
+                    progress(done, total)
+
+        try:
+            copy("chunks_vec", "chunks_vec_tmp", old)
+            self.conn.commit()
+            self.conn.execute("DROP TABLE chunks_vec")
+            self._create_vec_table("chunks_vec", storage)
+            self.conn.execute("INSERT INTO chunks_vec(chunk_id, embedding, doc_type, grp, day) "
+                              "SELECT chunk_id, vec_int8(embedding), doc_type, grp, day FROM chunks_vec_tmp")
+            self.conn.execute("DROP TABLE chunks_vec_tmp")
+            set_meta(self.conn, "vec_storage", storage)
+            self.conn.commit()
+        except BaseException:
+            self.conn.rollback()
+            self.vec_storage = old
+            raise
+        self.vec_storage = storage
+        return total
 
     # ---------- 색인 ----------
     def _delete_doc(self, doc_type: str, doc_key: str) -> None:
@@ -162,9 +246,10 @@ class SearchIndex:
                            VALUES(?,?,?,?,?,?,?)""",
                         row[:7],
                     )
+                    ph, val = self._vec_param(vec)
                     self.conn.execute(
-                        "INSERT INTO chunks_vec(chunk_id, embedding, doc_type, grp, day) VALUES(?,?,?,?,?)",
-                        (cur.lastrowid, sqlite_vec.serialize_float32(vec.tolist()), doc_type, row[7], row[8]),
+                        f"INSERT INTO chunks_vec(chunk_id, embedding, doc_type, grp, day) VALUES(?,{ph},?,?,?)",
+                        (cur.lastrowid, val, doc_type, row[7], row[8]),
                     )
             self.conn.commit()
             stats.docs += len(batch)
@@ -215,10 +300,11 @@ class SearchIndex:
 
     def _vec(self, qvec: np.ndarray, doc_type: str, f: Filters, k: int) -> list[tuple[int, str, float]]:
         where, args = self._doc_filter_sql(f, "chunks_vec")
+        ph, val = self._vec_param(qvec)
         knn = self.conn.execute(
             f"""SELECT chunk_id, distance FROM chunks_vec
-                WHERE embedding MATCH ? AND k = ? AND doc_type = ? {where}""",
-            [sqlite_vec.serialize_float32(qvec.tolist()), min(k, 4096), doc_type, *args],
+                WHERE embedding MATCH {ph} AND k = ? AND doc_type = ? {where}""",
+            [val, min(k, 4096), doc_type, *args],
         ).fetchall()
         if not knn:
             return []
@@ -289,7 +375,7 @@ class SearchIndex:
         scored_chunks = []
         for cid, a, b in chunks:
             blob = self.conn.execute("SELECT embedding FROM chunks_vec WHERE chunk_id=?", (cid,)).fetchone()
-            sim = float(np.frombuffer(blob[0], dtype=np.float32) @ qvec) if blob else 0.0
+            sim = float(self._vec_from_blob(blob[0]) @ qvec) if blob else 0.0
             scored_chunks.append((sim, a, b))
         scored_chunks.sort(reverse=True)
         idxs: list[int] = []
