@@ -3,14 +3,15 @@
 국회 의안을 **내용으로** 찾고(M1), 법 조항의 **개정 이력과 근거 의안**을 추적하는(M2) 도구입니다.
 해외 법령 검색(M3)은 M1·M2 데모 이후에 추가합니다. 설계는 `docs/PLAN.md`, API 조사는 `docs/api_notes.md`를 보세요.
 
-> 현재 상태: **마일스톤 5 (데모 꾸러미)**. M1 의안 검색, M2 개정 이력을 동료 PC용 휴대용 꾸러미로 배포합니다. 해외 법령(M3)은 다음 단계입니다.
+> 현재 상태: **마일스톤 6 (M3 해외 법령) 진행 중**. M1 의안 검색, M2 개정 이력은 데모 꾸러미로 배포 중입니다.
 
 ## 설치 (Windows, PowerShell, 개발용)
 
 Python 3.11 이상이 필요합니다.
 
 ```powershell
-cd C:\Users\USER\Hyuna\project\lawscope
+git clone https://github.com/hakim210/lawscope.git
+cd lawscope            # 이후 명령은 모두 이 폴더(프로젝트 루트)에서 실행
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -69,6 +70,20 @@ lawscope history trace 공직선거법 -k 사전투표 --around 2013 --explain -
 - 회차마다 공포일·공포번호·시행일·제개정 구분, 가결 의안(연결 근거 표시), 신구 조문 대비, 대안반영폐기 의안, 타법개정 연결을 보여 줍니다.
 - 이동·분리·통합은 텍스트 유사도로 만든 **후보**입니다. 국회 데이터에 공포번호가 없는 회차는 의안을 **후보**로만 표시합니다.
 - `--explain`은 LLM으로 회차별 변경 설명을 붙이고, 설명 옆에 원문 근거(조문 변경 부분, 제안이유 문장)를 함께 보여 줍니다.
+
+## 해외 법령 (M3)
+
+웹 화면의 **해외 법령** 탭, 또는:
+
+```powershell
+lawscope foreign search "선거관리기관의 장에 대한 규정: 자격, 선출 방식, 임기, 권한" --plan-only   # 질의 분해만 보기
+lawscope foreign search "선거관리기관의 장에 대한 규정" --subtopics "자격;선출 방식;임기;권한" --format docx --out 해외.docx
+lawscope foreign search "정당 국고보조금 배분 기준" --countries us,uk,de,fr,jp,ca --no-tier1
+```
+
+- 해외 법령은 **Lexifina global-law**(global-law.lexifina.com, 각국 공식 출처의 사본)에서 찾습니다. 키는 필요 없고, 외국어 검색어가 전송됩니다(`docs/SECURITY.md`).
+- LLM이 질의를 하위 항목과 나라별 검색어로 나누고(화면에서 수정 가능), 나라별로 조문을 찾아 고른 뒤 한국어로 번역합니다. 번역문의 숫자가 원문과 다르면 경고합니다.
+- 결과 끝에 국가 × 하위 항목 요약 표(조문 번호 / 없음 / 오류)가 붙습니다.
 
 ## 데모 꾸러미 만들기 (배포 담당자용)
 

@@ -1,7 +1,7 @@
 # 프로젝트: 의안·법령 통합 조사 도구 (가칭 LawScope)
 
 ## 0. 작업 방식 (먼저 읽을 것)
-- 프로젝트 루트는 `C:\Users\USER\Hyuna\project\lawscope` 이다. 모든 파일(src, docs, tests, eval, .env, .gitignore)은 이 폴더 안에만 만든다. 이 폴더 밖에는 파일을 만들거나 수정하지 않는다.
+- 프로젝트 루트는 이 저장소를 내려받은 폴더(`lawscope/`)이다. 모든 파일(src, docs, tests, eval, .env, .gitignore)은 이 폴더 안에만 만든다. 이 폴더 밖에는 파일을 만들거나 수정하지 않는다.
 - 작업을 시작하기 전에 현재 작업 디렉터리가 위 경로인지 확인하고, 다르면 나에게 알린다.
 - Windows 환경이므로 경로 구분자와 명령어(PowerShell 기준)를 이에 맞춘다. 설치와 실행 방법은 가상환경(`.venv`) 사용을 기준으로 `README.md`에 쓴다.
 - 코드를 쓰기 전에 아래 순서로 진행한다.
