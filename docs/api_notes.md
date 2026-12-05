@@ -303,6 +303,20 @@
 - 번호가 텍스트 접두(`- (a)`)에만 있고 구조 태그 없음
 - 판단: **1차 소스로 쓰지 않음**. 공식 소스 파싱 참고, 교차 검증 보조로만 사용
 
+### 3.5 M3 착수 전 다시 확인 (2026-12-05) [live]
+
+| 소스 | 확인 결과 |
+|---|---|
+| 일본 e-Gov v2 | `GET /api/2/keyword?keyword=選挙管理委員会 委員長&limit=3` → 200, total_count 248, 항목마다 `law_info.law_id`, `revision_info.law_title`, `sentences[].position`. `GET /api/2/law_data/325AC1000000100?law_full_text_format=xml` → 本文 XML(조문 418개, `Article Num="5_2"` = 第5条の2) |
+| 영국 | `GET /search/data.feed?text=…&type=ukpga` → 200, Atom `<entry>` 20개. `/ukpga/2000/41/data.xml`(PPERA 2000) 6.4MB |
+| 독일 | `gii-toc.xml` 6,152건(`bwahlg` 포함), `/gg/xml.zip` 56KB, `/bwahlg/xml.zip` 60KB. NeuRIS `GET /v1/legislation?searchTerm=Bundeswahlleiter&size=3` → 200, hydra Collection(totalItems 10) |
+| 미국 | 다운로드 페이지가 `https://uscode.house.gov/download.html`로 이동(옛 `download/download.shtml`은 404). 타이틀 zip 예: `download/releasepoints/us/pl/119/149/xml_usc52@119-149.zip`(259KB). govinfo `POST /search?api_key=DEMO_KEY` → 200(데모 키 30회/시). 헌법: USC XML에 없음 → `archives.gov/founding-docs/constitution-transcript`(HTML) 200. `constitution.congress.gov`는 403(봇 차단) |
+| 프랑스 | LEGI 덤프 `Freemium_legi_global_20261108-140000.tar.gz` + 일별 증분 30개. PISTE는 계정 필요(미시험) |
+| 캐나다 | `/eng/XML/E-2.01.xml`(Canada Elections Act) 2.46MB, `<Section><Label>` 963개 |
+| EU | `GET publications.europa.eu/resource/celex/32016R0679`, `Accept: application/xhtml+xml`, `Accept-Language: eng` → 200, XHTML 807KB |
+
+**다국어 검색 실험**(snowflake-ko): 한국어 질의로 여러 언어 조문을 한꺼번에 검색하면 일본어 조문 쪽으로 치우친다. 나라별로 따로, 그 나라 말 검색어로 검색하면 정답 조문이 1위(캐나다 s.13 0.74, s.16 0.71 / 일본 第5条の2 0.69). → PLAN_M3 §2
+
 ### 3.4 미확인
 - govinfo 키당 실제 한도, PISTE 쿼터
 - 독일 GII·NeuRIS, 뉴질랜드 라이선스
