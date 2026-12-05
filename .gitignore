@@ -32,3 +32,7 @@ eval/answers/
 lawscope.toml
 dist/
 eval/results/eval_*
+
+# 사용자가 직접 실험한 결과(업무 질의 포함) — 저장소에 올리지 않음
+eval/results/*
+!eval/results/embed_bench_*
