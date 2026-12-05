@@ -26,3 +26,8 @@ models/
 .idea/
 Thumbs.db
 .DS_Store
+
+# evaluation answer files (user work data)
+eval/answers/
+lawscope.toml
+dist/

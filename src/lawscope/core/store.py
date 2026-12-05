@@ -1,0 +1,153 @@
+"""SQLite 저장소: 연결, sqlite-vec 로딩, 스키마 마이그레이션 (PLAN §5)."""
+
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+import sqlite_vec
+
+SCHEMA_VERSION = 1
+
+_SCHEMA_V1 = """
+CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
+
+CREATE TABLE IF NOT EXISTS http_cache(
+  url_key TEXT PRIMARY KEY,
+  provider TEXT NOT NULL,
+  endpoint TEXT NOT NULL,
+  params_json TEXT NOT NULL,
+  status_code INTEGER,
+  fetched_at TEXT NOT NULL,
+  body_path TEXT NOT NULL,
+  sha256 TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sync_state(
+  provider TEXT NOT NULL, scope TEXT NOT NULL, last_value TEXT, updated_at TEXT,
+  PRIMARY KEY(provider, scope)
+);
+
+CREATE TABLE IF NOT EXISTS call_counter(
+  provider TEXT NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(provider, day)
+);
+
+CREATE TABLE IF NOT EXISTS bills(
+  bill_id TEXT PRIMARY KEY, bill_no TEXT, age INTEGER, name TEXT,
+  proposer_kind TEXT, proposer_text TEXT, rep_proposer TEXT, co_proposer_count INTEGER,
+  propose_date TEXT, committee TEXT,
+  cmt_result TEXT, cmt_date TEXT, law_result TEXT, law_date TEXT,
+  plenary_result TEXT, plenary_date TEXT,
+  prom_date TEXT, prom_no TEXT, prom_law_name TEXT,
+  pass_gubun TEXT, proc_stage_cd TEXT, link_url TEXT,
+  raw_json TEXT, updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_bills_no ON bills(bill_no);
+CREATE INDEX IF NOT EXISTS ix_bills_age ON bills(age);
+CREATE INDEX IF NOT EXISTS ix_bills_prom ON bills(prom_no, prom_date);
+
+CREATE TABLE IF NOT EXISTS bill_summaries(bill_no TEXT PRIMARY KEY, text TEXT, fetched_at TEXT);
+CREATE TABLE IF NOT EXISTS bill_alt_links(
+  orig_bill_id TEXT NOT NULL, alt_bill_id TEXT NOT NULL, source TEXT,
+  PRIMARY KEY(orig_bill_id, alt_bill_id)
+);
+CREATE TABLE IF NOT EXISTS bill_llm_summary(
+  bill_no TEXT PRIMARY KEY, provider TEXT, model TEXT, summary TEXT, created_at TEXT, prompt_hash TEXT
+);
+
+CREATE TABLE IF NOT EXISTS documents(
+  doc_type TEXT NOT NULL, doc_key TEXT NOT NULL, grp INTEGER, day INTEGER, text TEXT NOT NULL, indexed_at TEXT,
+  PRIMARY KEY(doc_type, doc_key)
+);
+CREATE TABLE IF NOT EXISTS chunks(
+  chunk_id INTEGER PRIMARY KEY,
+  doc_type TEXT NOT NULL, doc_key TEXT NOT NULL, chunk_index INTEGER NOT NULL,
+  sent_start INTEGER NOT NULL, sent_end INTEGER NOT NULL,
+  text TEXT NOT NULL, tokens_ko TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_chunks_doc ON chunks(doc_type, doc_key);
+CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
+  tokens_ko, content='chunks', content_rowid='chunk_id', tokenize='unicode61'
+);
+CREATE TRIGGER IF NOT EXISTS chunks_ai AFTER INSERT ON chunks BEGIN
+  INSERT INTO chunks_fts(rowid, tokens_ko) VALUES (new.chunk_id, new.tokens_ko);
+END;
+CREATE TRIGGER IF NOT EXISTS chunks_ad AFTER DELETE ON chunks BEGIN
+  INSERT INTO chunks_fts(chunks_fts, rowid, tokens_ko) VALUES('delete', old.chunk_id, old.tokens_ko);
+END;
+
+CREATE TABLE IF NOT EXISTS law_versions(
+  mst TEXT PRIMARY KEY, law_id TEXT NOT NULL, law_name TEXT, prom_date TEXT, prom_no TEXT,
+  eff_date TEXT, rev_kind TEXT, raw_json TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_lawver_law ON law_versions(law_id);
+CREATE TABLE IF NOT EXISTS law_articles(
+  mst TEXT NOT NULL, jo_code TEXT NOT NULL, article_no TEXT, branch_no TEXT, title TEXT,
+  text_norm TEXT, raw_json TEXT, PRIMARY KEY(mst, jo_code)
+);
+CREATE TABLE IF NOT EXISTS law_lineage(
+  predecessor_law_id TEXT NOT NULL, successor_law_id TEXT NOT NULL,
+  link_prom_no TEXT, basis TEXT, confirmed INTEGER DEFAULT 0,
+  PRIMARY KEY(predecessor_law_id, successor_law_id)
+);
+
+CREATE TABLE IF NOT EXISTS translations(
+  text_sha256 TEXT NOT NULL, target_lang TEXT NOT NULL, provider TEXT, model TEXT,
+  text_out TEXT, created_at TEXT, PRIMARY KEY(text_sha256, target_lang)
+);
+
+CREATE TABLE IF NOT EXISTS llm_log(
+  id TEXT PRIMARY KEY, ts TEXT NOT NULL, month TEXT NOT NULL, provider TEXT, model TEXT,
+  purpose TEXT, input_chars INTEGER, output_chars INTEGER,
+  input_tokens INTEGER, output_tokens INTEGER, cost_usd REAL, ok INTEGER, request_path TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_llm_month ON llm_log(month);
+
+CREATE TABLE IF NOT EXISTS run_log(
+  id INTEGER PRIMARY KEY, ts TEXT NOT NULL, module TEXT, command TEXT,
+  duration_s REAL, ok INTEGER, details_json TEXT
+);
+"""
+
+
+def connect(path: str | Path | None) -> sqlite3.Connection:
+    """DB 연결을 열고 sqlite-vec를 로드한다. path=None이면 메모리 DB."""
+    target = ":memory:" if path is None else str(path)
+    if path is not None:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(target, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.enable_load_extension(True)
+    sqlite_vec.load(conn)
+    conn.enable_load_extension(False)
+    conn.execute("PRAGMA journal_mode=WAL" if path is not None else "PRAGMA journal_mode=MEMORY")
+    conn.execute("PRAGMA foreign_keys=ON")
+    return conn
+
+
+def migrate(conn: sqlite3.Connection) -> None:
+    current = conn.execute("PRAGMA user_version").fetchone()[0]
+    if current < 1:
+        conn.executescript(_SCHEMA_V1)
+        conn.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
+        conn.commit()
+
+
+def open_db(path: str | Path | None) -> sqlite3.Connection:
+    conn = connect(path)
+    migrate(conn)
+    return conn
+
+
+def get_meta(conn: sqlite3.Connection, key: str) -> str | None:
+    row = conn.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+    return row[0] if row else None
+
+
+def set_meta(conn: sqlite3.Connection, key: str, value: str) -> None:
+    conn.execute(
+        "INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        (key, value),
+    )
+    conn.commit()
