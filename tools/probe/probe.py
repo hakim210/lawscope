@@ -52,7 +52,21 @@ def ask(prompt: str) -> str:
 
 def check_system() -> None:
     log("[1] 실행 환경")
-    log(f"    OS: {platform.platform()}")
+    log(f"    OS: {platform.platform()} ({platform.machine()})")
+    if sys.platform == "darwin":
+        import subprocess
+
+        def sysctl(name: str) -> str:
+            try:
+                return subprocess.check_output(["sysctl", "-n", name], text=True).strip()
+            except Exception:
+                return ""
+
+        log(f"    CPU: {sysctl('machdep.cpu.brand_string') or '확인 불가'} / 논리 코어 {os.cpu_count()}")
+        mem = sysctl("hw.memsize")
+        log(f"    메모리: 전체 {int(mem) / 2**30:.1f}GB" if mem.isdigit() else "    메모리: 확인 불가")
+        log(f"    Python {sys.version.split()[0]} — 실행 통과")
+        return
     log(f"    CPU: {platform.processor() or '확인 불가'} / 논리 코어 {os.cpu_count()}")
     try:
         import ctypes
