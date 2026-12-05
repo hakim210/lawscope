@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% set active = 'settings' %}
+{% block title %}새 의안 받기 · LawScope{% endblock %}
+{% block content %}
+{% if job.state == 'running' %}<meta http-equiv="refresh" content="3">{% endif %}
+{% if msg %}<div class="banner">{{ msg }}</div>{% endif %}
+<h2>새 의안 받기 — {{ {'idle':'대기','running':'진행 중','done':'완료','error':'오류'}[job.state] }}</h2>
+<p class="meta">시작 {{ job.started or '-' }}{% if job.finished %} · 끝 {{ job.finished }}{% endif %}{% if job.state == 'running' %} · 3초마다 새로 고침{% endif %}</p>
+{% if job.result %}<div class="banner {{ 'error' if job.state == 'error' }}">{{ job.result }}</div>{% endif %}
+{% if job.progress %}
+<table><thead><tr><th>단계</th><th>진행</th></tr></thead><tbody>
+{% for name, (d, t) in job.progress.items() %}<tr><td>{{ name }}</td><td><progress value="{{ d }}" max="{{ t or 1 }}"></progress> {{ d }}/{{ t }}</td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+<pre class="diff" style="max-height:320px;overflow:auto">{% for l in job.lines[-40:] %}{{ l }}
+{% endfor %}</pre>
+<p><a href="/settings">설정으로 돌아가기</a> · <a href="/">의안 검색</a></p>
+{% endblock %}

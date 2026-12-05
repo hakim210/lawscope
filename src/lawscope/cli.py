@@ -327,7 +327,16 @@ def web(port: int = typer.Option(8765, help="포트"), no_browser: bool = typer.
 
     from .web.app import create_app
 
+    import socket
+
     url = f"http://127.0.0.1:{port}/"
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        busy = s.connect_ex(("127.0.0.1", port)) == 0
+    if busy:  # 이미 실행 중(두 번 더블클릭 등) → 브라우저만 연다
+        console.print(f"LawScope가 이미 실행 중입니다: {url}")
+        if not no_browser:
+            webbrowser.open(url)
+        return
     if not no_browser:
         threading.Timer(1.5, lambda: webbrowser.open(url)).start()
     console.print(f"LawScope 웹 화면: {url}  (끝내려면 Ctrl+C)")

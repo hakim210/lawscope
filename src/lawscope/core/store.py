@@ -139,9 +139,14 @@ def connect(path: str | Path | None) -> sqlite3.Connection:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(target, check_same_thread=False)
     conn.row_factory = sqlite3.Row
-    conn.enable_load_extension(True)
-    sqlite_vec.load(conn)
-    conn.enable_load_extension(False)
+    try:
+        conn.enable_load_extension(True)
+        sqlite_vec.load(conn)
+        conn.enable_load_extension(False)
+    except (AttributeError, sqlite3.OperationalError) as e:
+        raise RuntimeError(
+            "이 Python의 SQLite가 확장(sqlite-vec) 불러오기를 지원하지 않아 검색 색인을 열 수 없습니다. "
+            f"꾸러미를 만든 사람에게 이 문구를 알려 주세요. ({type(e).__name__}: {e})") from e
     conn.execute("PRAGMA journal_mode=WAL" if path is not None else "PRAGMA journal_mode=MEMORY")
     conn.execute("PRAGMA foreign_keys=ON")
     return conn

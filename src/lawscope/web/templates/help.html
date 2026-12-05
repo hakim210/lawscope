@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% set active = 'help' %}
+{% block title %}{{ title }} · LawScope{% endblock %}
+{% block content %}
+<p class="meta">{% for key, (t, f) in docs.items() %}<a href="/help?doc={{ key }}" {% if key == current %}style="font-weight:600;color:var(--fg)"{% endif %}>{{ t }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+<article class="entry help">{{ body|safe }}</article>
+<style>.help h1{font-size:22px}.help h2{font-size:18px;margin-top:22px}.help table{margin:8px 0}.help code{background:var(--bg);padding:1px 4px;border-radius:3px}.help pre{background:var(--bg);padding:8px;overflow-x:auto}</style>
+{% endblock %}

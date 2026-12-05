@@ -21,8 +21,23 @@
     <input type="password" name="value" placeholder="키 값을 붙여 넣으세요" style="flex:1;min-width:260px">
     <button type="submit">저장</button>
   </div>
-  <div class="meta" style="margin:0">키는 이 PC의 OS 키체인(Windows 자격 증명 관리자 / macOS 키체인)에 저장됩니다. 발급 절차는 docs/SETUP_KEYS.md를 보세요.</div>
+  <div class="meta" style="margin:0">키는 이 PC의 OS 키체인(Windows 자격 증명 관리자 / macOS 키체인)에 저장됩니다. 발급 절차는 꾸러미의 「인증키_발급_안내」를 보세요. 키는 이 PC 밖으로 보내지 않습니다(각 API 호출에만 사용).</div>
 </form>
+
+<h2>연결 확인</h2>
+<p class="meta">국회·법제처 API를 한 번씩 실제로 호출해 키와 IP 등록이 맞는지 확인합니다.</p>
+<form method="get" action="/settings"><input type="hidden" name="check" value="1"><button type="submit">연결 확인</button></form>
+{% if checks %}
+<table style="margin-top:8px"><thead><tr><th>대상</th><th>결과</th><th>안내</th></tr></thead><tbody>
+{% for name, ok, note in checks %}<tr><td>{{ name }}</td><td>{% if ok %}정상{% else %}<b class="error">실패</b>{% endif %}</td><td>{{ note }}</td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+
+<h2>데이터 업데이트</h2>
+<p>현재 제{{ age }}대 법률안 {{ '{:,}'.format(age_bills) }}건 · 마지막 갱신 {{ last_update or '미확인' }}</p>
+<p class="meta">새로 발의된 의안과 처리 상태 변화를 국회에서 받아 검색 색인에 더합니다. 보통 수 분, 오래 안 했으면 더 걸립니다. 그동안 검색은 계속 쓸 수 있습니다.</p>
+<form method="post" action="/sync/start"><button type="submit" {{ 'disabled' if job.state == 'running' }}>새 의안 받기</button>
+{% if job.state != 'idle' %} <a href="/sync">진행 상황 보기 ({{ job.state }})</a>{% endif %}</form>
 
 <h2>LLM</h2>
 <form method="post" action="/settings/provider" class="search">

@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from difflib import SequenceMatcher
 
-from ..collectors.moleg import ATTRIBUTION, parse_jo_text
+from ..collectors.moleg import ATTRIBUTION, MolegError, parse_jo_text
 from ..core.models import DiffSegment, Field, Status
 from ..core.timing import timed
 from .diff import char_diff, containment, render_text, similarity, squash
@@ -215,6 +215,16 @@ def _canon(t: str | None) -> str:
 
 def _has(text: str, kw: str) -> bool:
     return _canon(kw) in _canon(text)
+
+
+def _stored_law(conn, law_name: str) -> tuple[str, str, list[VersionRow]] | None:
+    """DB에 저장된 연혁에서 법령명(현재 또는 옛 이름)이 같은 법령을 찾는다."""
+    row = conn.execute("SELECT law_id FROM law_versions WHERE law_name=? ORDER BY prom_date DESC LIMIT 1",
+                       (law_name,)).fetchone()
+    if not row:
+        return None
+    vs = stored_versions(conn, row[0])
+    return row[0], vs[-1].law_name if vs else law_name, vs
 
 
 def _resolve_law(app, law_name: str) -> tuple[str, str]:
@@ -427,14 +437,30 @@ def trace(app, law_name: str, *, article: str | None = None, keyword: str | None
         (f" {around}년 무렵" if around else "") + (" (역추적)" if reverse else "")
     t0 = time.perf_counter()
     with timed(conn, "M2", "history.trace", {"query": desc}):
-        law_id, name = _resolve_law(app, law_name)
-        versions = sync_versions(app, law_id)
+        offline_note = None
+        try:
+            law_id, name = _resolve_law(app, law_name)
+            versions = sync_versions(app, law_id)
+        except MolegError as e:
+            # 법제처 연결 실패(인증값 없음, IP 미등록, 장애) → 꾸러미·이전 조회로 저장된 자료가 있으면 그것으로 보여 준다
+            stored = _stored_law(conn, law_name)
+            if not stored:
+                raise HistoryError(f"{e} (이 법령은 저장된 자료도 없습니다)") from e
+            law_id, name, versions = stored
+            last = conn.execute("SELECT MAX(articles_fetched_at) FROM law_versions WHERE law_id=?", (law_id,)).fetchone()[0]
+            offline_note = (f"법제처에 연결하지 못해 저장된 자료로 표시합니다(마지막 수집 {last or '미확인'}). "
+                            f"그 뒤의 개정은 빠져 있을 수 있습니다. 원인: {e}")
         if not versions:
             raise HistoryError(f"{name}의 연혁을 법제처에서 받지 못했습니다.")
         res = HistoryResult(law_name=name, law_id=law_id, mode=mode, query_desc=desc)
+        if offline_note:
+            res.warnings.append(offline_note)
         law_vs: dict[str, list[VersionRow]] = {}
         if with_predecessors and mode != "조항":
-            res.lineage = _lineage_chain(app, law_id, versions)
+            try:
+                res.lineage = _lineage_chain(app, law_id, versions)
+            except MolegError as e:
+                res.warnings.append(f"선행법을 찾지 못했습니다(법제처 연결 실패: {e})")
             for ln in reversed(res.lineage):
                 law_vs[ln.law_id] = stored_versions(conn, ln.law_id)
         law_vs[law_id] = versions
@@ -449,7 +475,14 @@ def trace(app, law_name: str, *, article: str | None = None, keyword: str | None
         else:
             fetchable = {lid: [v for v in vs if v.rev_kind not in SKIP_FETCH_KINDS] for lid, vs in law_vs.items()}
             for lid, vs in fetchable.items():
-                fetch_all_articles(app, vs, workers=workers, progress=progress, label=f"조문 수집: {vs[0].law_name if vs else lid}")
+                try:
+                    fetch_all_articles(app, vs, workers=workers, progress=progress,
+                                       label=f"조문 수집: {vs[0].law_name if vs else lid}")
+                except MolegError as e:
+                    got = [v for v in vs if v.fetched]
+                    res.warnings.append(f"{vs[0].law_name if vs else lid}: 조문을 받지 못한 회차 {len(vs) - len(got)}개는 "
+                                        f"비교에서 빠졌습니다(법제처 연결 실패: {e})")
+                    fetchable[lid] = got
             if mode == "키워드":
                 _run_keyword(app, res, fetchable, kws, around)
             else:

@@ -217,3 +217,21 @@ def test_confirmed_lineage_file():
     assert ("001724", "001725") in confirmed_links()
     assert Lineage("001724", "국회의원선거법", "001725", "04739", "x").confirmed
     assert not Lineage("OLD", "옛선거법", "NEW", "00100", "x").confirmed
+
+
+def test_offline_fallback_uses_stored_data(happ):
+    from lawscope.collectors.moleg import MolegAuthError
+
+    trace(happ, "새선거법", keyword="투표구선거관리위원회")  # 저장(온라인)
+
+    class Down(FakeMoleg):
+        def _fail(self, *a, **k):
+            raise MolegAuthError("법제처 사용자 검증에 실패했습니다.")
+        find_law = list_versions = get_version = search_law_ids = _fail
+
+    happ.__dict__["moleg"] = Down()
+    res = trace(happ, "새선거법", keyword="투표구선거관리위원회")
+    assert any("저장된 자료" in w for w in res.warnings)
+    assert any(e.version.mst == "N2" for e in res.timeline)
+    with pytest.raises(HistoryError):
+        trace(happ, "저장안된법")

@@ -25,9 +25,10 @@ ALLOWED_PURPOSES = frozenset({"summary", "translate", "decompose", "explain"})
 PROVIDER_KEY = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY"}
 
 NOTICE_TEXT = (
-    "안내: LawScope는 의안 요약, 개정 내용 설명, (향후) 번역·질의 분해를 위해 "
-    "공개된 법령·의안 텍스트와 입력하신 질의문을 선택한 LLM 공급사(Anthropic/OpenAI/Google)로 전송합니다. "
-    "업무 문서와 업로드한 파일은 전송하지 않습니다. 전송 내용은 logs/llm 폴더에 기록됩니다."
+    "안내: LawScope는 의안 요약과 개정 내용 설명을 위해 공개된 의안 제안이유·법령 조문 텍스트를 "
+    "선택한 LLM 공급사(Anthropic/OpenAI/Google)로 전송합니다. 검색어, 업무 문서, 인증키는 전송하지 않습니다. "
+    "(해외 법령 기능이 추가되면 질의문 번역·분해를 위해 질의문이 전송될 수 있으며, 그때 다시 안내합니다.) "
+    "전송 내용은 이 PC의 logs/llm 폴더에만 기록됩니다."
 )
 
 

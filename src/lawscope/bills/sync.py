@@ -176,7 +176,9 @@ def sync_age(app, age: int, report: SyncReport, *, log: Callable[[str], None], s
     # 6) 대안 ↔ 반영 폐기 원안
     if alt_links:
         alts = conn.execute(
-            "SELECT bill_id FROM bills WHERE age=? AND proposer_kind='위원장'", (age,)).fetchall()
+            # 이미 원안이 연결된 대안은 다시 조회하지 않는다(반영 폐기 목록은 대안 제안 시점에 정해짐)
+            "SELECT bill_id FROM bills WHERE age=? AND proposer_kind='위원장' "
+            "AND bill_id NOT IN (SELECT alt_bill_id FROM bill_alt_links)", (age,)).fetchall()
         links = 0
         for n_alt, (alt_id,) in enumerate(alts, 1):
             progress(f"{age}대 대안 연결", n_alt, len(alts))

@@ -17,6 +17,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from ..core.app import App, make_app
 from ..core.keys import KEY_SPECS
 from ..core.llm_client import NOTICE_TEXT, PROVIDER_KEY
+from .jobs import SyncJob, check_connections
 
 TEMPLATES = Path(__file__).parent / "templates"
 STATUS_CHOICES = ["원안가결", "수정가결", "부결", "폐기", "대안반영폐기", "수정안반영폐기", "임기만료폐기", "철회", "계류"]
@@ -50,6 +51,7 @@ def create_app(lawscope_app: App | None = None) -> FastAPI:
     # 검색·이력 요청은 한 번에 하나씩 처리한다. db_lock을 요청 전체에 걸면 안 된다:
     # 요청 안에서 띄운 작업 스레드(조문 수집, LLM 요약)가 db_lock을 기다리다 교착된다.
     request_lock = threading.Lock()
+    job = SyncJob()
 
     def render(name: str, **ctx) -> HTMLResponse:
         provider = core.config.get("llm.provider")
@@ -137,18 +139,52 @@ def create_app(lawscope_app: App | None = None) -> FastAPI:
         return _download(rows, COLUMNS, fmt, title, footer, "lawscope_history")
 
     @api.get("/settings", response_class=HTMLResponse)
-    def settings(msg: str = ""):
+    def settings(msg: str = "", check: str = ""):
+        from ..bills.sync import current_age
+
         with core.db_lock:
             statuses = core.keys.status()
             budget = core.llm.budget_status()
+            age = current_age()
+            last = core.db.execute("SELECT MAX(updated_at), COUNT(*) FROM bills WHERE age=?", (age,)).fetchone()
+        checks = check_connections(core) if check else None
         return render("settings.html", statuses=statuses, notice=NOTICE_TEXT, budget=budget, msg=msg,
-                      providers=list(PROVIDER_KEY), specs=KEY_SPECS)
+                      providers=list(PROVIDER_KEY), specs=KEY_SPECS, checks=checks, job=job, age=age,
+                      last_update=last[0], age_bills=last[1])
+
+    HELP_DOCS = {"guide": ("사용 안내", "사용안내.md"), "keys": ("인증키 발급 안내", "SETUP_KEYS.md"),
+                 "security": ("보안 정책", "SECURITY.md")}
+
+    @api.get("/help", response_class=HTMLResponse)
+    def help_page(doc: str = "guide"):
+        from markdown_it import MarkdownIt
+
+        title, fname = HELP_DOCS.get(doc, HELP_DOCS["guide"])
+        path = core.config.home / "docs" / fname
+        body = (MarkdownIt("commonmark").enable("table").render(path.read_text(encoding="utf-8"))
+                if path.exists() else f"<p>{fname} 파일이 없습니다.</p>")
+        return render("help.html", title=title, body=body, docs=HELP_DOCS, current=doc)
+
+    @api.post("/sync/start")
+    def sync_start():
+        from ..bills.sync import current_age
+
+        started = job.start(core, [current_age()])
+        return RedirectResponse("/sync" if started else "/sync?msg=이미 진행 중입니다", status_code=303)
+
+    @api.get("/sync", response_class=HTMLResponse)
+    def sync_page(msg: str = ""):
+        return render("sync.html", job=job, msg=msg)
 
     @api.post("/settings/key")
     def save_key(name: str = Form(...), value: str = Form(...)):
         if name not in {s.name for s in KEY_SPECS} or not value.strip():
             return RedirectResponse("/settings?msg=입력값을 확인하세요", status_code=303)
-        where = core.keys.set(name, value, backend="keyring")
+        try:
+            where = core.keys.set(name, value, backend="keyring")
+        except Exception as e:  # 보안 정책으로 OS 키체인을 못 쓰는 PC
+            where = core.keys.set(name, value, backend="env")
+            where += f" — OS 키체인을 쓸 수 없어({type(e).__name__}) 이 폴더의 .env 파일에 저장했습니다"
         core.__dict__.pop("assembly", None)  # 새 키로 수집기 다시 만들기
         core.__dict__.pop("moleg", None)
         core.llm._adapters.clear()

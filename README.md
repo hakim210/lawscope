@@ -3,7 +3,7 @@
 국회 의안을 **내용으로** 찾고(M1), 법 조항의 **개정 이력과 근거 의안**을 추적하는(M2) 도구입니다.
 해외 법령 검색(M3)은 M1·M2 데모 이후에 추가합니다. 설계는 `docs/PLAN.md`, API 조사는 `docs/api_notes.md`를 보세요.
 
-> 현재 상태: **마일스톤 4 완료 (M1 의안 검색, M2 개정 이력)**. 다음은 마일스톤 5(데모 꾸러미)입니다.
+> 현재 상태: **마일스톤 5 (데모 꾸러미)**. M1 의안 검색, M2 개정 이력을 동료 PC용 휴대용 꾸러미로 배포합니다. 해외 법령(M3)은 다음 단계입니다.
 
 ## 설치 (Windows, PowerShell, 개발용)
 
@@ -69,6 +69,18 @@ lawscope history trace 공직선거법 -k 사전투표 --around 2013 --explain -
 - 회차마다 공포일·공포번호·시행일·제개정 구분, 가결 의안(연결 근거 표시), 신구 조문 대비, 대안반영폐기 의안, 타법개정 연결을 보여 줍니다.
 - 이동·분리·통합은 텍스트 유사도로 만든 **후보**입니다. 국회 데이터에 공포번호가 없는 회차는 의안을 **후보**로만 표시합니다.
 - `--explain`은 LLM으로 회차별 변경 설명을 붙이고, 설명 옆에 원문 근거(조문 변경 부분, 제안이유 문장)를 함께 보여 줍니다.
+
+## 데모 꾸러미 만들기 (배포 담당자용)
+
+동료용 안내는 `docs/사용안내.md`, 키 발급은 `docs/SETUP_KEYS.md`, 보안 정책은 `docs/SECURITY.md`입니다(꾸러미의 웹 화면 '도움말'에도 들어 있음).
+
+```powershell
+# 1) 의존 패키지 버전 고정 목록 (torch·sentence-transformers 등 개발용 제외)
+.\.venv\Scripts\python -m pip freeze --exclude-editable | Select-String -NotMatch '^(torch|sentence-transformers|transformers|nvidia|triton|huggingface|safetensors|scipy|scikit|pytest|respx|pyyaml|iniconfig|pluggy|sympy|mpmath|networkx|joblib|threadpoolctl|regex|tqdm|fsspec|filelock|setuptools)' | Out-File -Encoding utf8 dist\_build\constraints.txt
+# 2) 꾸러미 (DB는 개인 기록·키를 지우고 키 값 검사를 통과해야 포함됨)
+.\.venv\Scripts\python toolsuild_bundle.py --target win   # dist\LawScope_Windows.zip
+.\.venv\Scripts\python toolsuild_bundle.py --target mac   # dist\LawScope_Mac.tar.gz (Apple Silicon, macOS 14+)
+```
 
 ## 테스트
 
