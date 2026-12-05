@@ -1,4 +1,4 @@
-"""평가 실행 (eval/README.md 형식). M1 구현, M2는 마일스톤 4에서 추가.
+"""평가 실행 (eval/README.md 형식). M1·M2.
 
 이 모듈은 cli처럼 기능 모듈(bills/history)을 조립하는 최상위 모듈이다.
 """
@@ -42,6 +42,7 @@ def run_eval(app, answers_dir: Path, top_n: int = 20, with_summary: bool = True)
 
     topics = _read_csv(answers_dir / "topics.csv")
     m1 = _read_csv(answers_dir / "m1_answers.csv")
+    m2 = _read_csv(answers_dir / "m2_answers.csv")
     out: list[TopicResult] = []
     for t in topics:
         mod = t.get("module", "").upper()
@@ -61,10 +62,63 @@ def run_eval(app, answers_dir: Path, top_n: int = 20, with_summary: bool = True)
                 tr.note = "m1_answers.csv에 이 주제의 정답이 없음"
             out.append(tr)
         elif mod == "M2":
-            out.append(TopicResult(t["topic_id"], "M2", t["query"], note="M2 평가는 마일스톤 4에서 구현"))
+            out.append(_eval_m2(app, t, [r for r in m2 if r.get("topic_id") == t["topic_id"]]))
         else:
             out.append(TopicResult(t.get("topic_id", "?"), mod or "?", t.get("query", ""), note="알 수 없는 module"))
     return out
+
+
+def _eval_m2(app, t: dict, answers: list[dict]) -> TopicResult:
+    """개정 회차(공포일·공포번호)별로 도구가 연결한 가결 의안이 정답 의안번호와 같은지 센다.
+    도구의 '후보'(공포번호 없는 의안을 법률명·의결일로 고른 것)는 일치로 세지 않고 따로 센다."""
+    from .collectors._util import norm_prom_no, parse_date
+    from .collectors.moleg import MolegError
+    from .history.trace import HistoryError, trace
+
+    tr = TopicResult(t["topic_id"], "M2", t["query"])
+    try:
+        res = trace(app, t["query"], with_predecessors=True)
+    except (HistoryError, MolegError) as e:  # 법령 없음, 법제처 인증 실패 등 → 표에 사유를 남긴다
+        tr.note = str(e)
+        return tr
+    tr.seconds = res.elapsed_s
+    by_key = {(e.version.prom_date, e.version.prom_no_int): e for e in res.timeline}
+    ok = wrong = unlinked = cand_ok = missing_ver = 0
+    details = []
+    for a in answers:
+        key = (parse_date(a.get("prom_date")), norm_prom_no(a.get("prom_no")))
+        e = by_key.get(key)
+        want = (a.get("bill_no") or "").strip()
+        if e is None:
+            missing_ver += 1
+            details.append(f"{a.get('prom_date')} 제{a.get('prom_no')}호: 연혁에 없음")
+            continue
+        got = [b.bill_no for b in e.match.bills]
+        if not want:  # 정답이 '의안 없음'(타법개정 등)
+            if not got or e.match.candidate:
+                ok += 1
+            else:
+                wrong += 1
+                details.append(f"{key[0]} 제{key[1]}호: 정답 없음, 도구 {got}")
+        elif e.match.candidate:
+            cand_ok += want in got
+            unlinked += 1
+            details.append(f"{key[0]} 제{key[1]}호: 도구는 후보만 제시 {got}")
+        elif want in got:
+            ok += 1
+        elif not got:
+            unlinked += 1
+            details.append(f"{key[0]} 제{key[1]}호: 도구 미연결(정답 {want})")
+        else:
+            wrong += 1
+            details.append(f"{key[0]} 제{key[1]}호: 정답 {want}, 도구 {got}")
+    tr.measured = {"정답 회차 수": len(answers), "일치": ok, "불일치": wrong, "도구 미연결": unlinked,
+                   "후보가 정답과 같음": cand_ok, "연혁에 없는 회차": missing_ver}
+    if not answers:
+        tr.note = "m2_answers.csv에 이 주제의 정답이 없음"
+    elif details:
+        tr.note = "; ".join(details[:10]) + (" …" if len(details) > 10 else "")
+    return tr
 
 
 def write_report(results: list[TopicResult], out_dir: Path) -> Path:

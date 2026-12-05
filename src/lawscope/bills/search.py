@@ -110,7 +110,9 @@ def proposer_display(b: dict) -> str:
     """대표발의자 + 공동발의자 수. 옛 국회의 '외 N인'(찬성자)은 원문 표기에서 읽어 따로 표시."""
     kind = b["proposer_kind"]
     if kind == "위원장":
-        return f"{b['proposer_text'] or '위원장'}(위원회 대안)"
+        # 의안명에 '(대안)'이 있어야 대안. 없으면 위원회가 직접 제안한 위원회안(예: 172169)
+        tag = "위원회 대안" if "(대안)" in (b.get("name") or "") else "위원회안"
+        return f"{b['proposer_text'] or '위원장'}({tag})"
     if kind == "정부":
         return "정부"
     rep = b["rep_proposer"] or (b["proposer_text"] or "미확인")

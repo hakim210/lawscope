@@ -1,13 +1,13 @@
 """로컬 웹 화면 (FastAPI + Jinja2, 서버 렌더링). 127.0.0.1에서만 연다.
 
-화면: 의안 검색(M1) / 설정(키, LLM 전송 고지, 공급사). 개정 이력(M2)은 마일스톤 4에서 추가.
-DB 연결 하나를 공유하므로 요청 처리를 app.db_lock으로 직렬화한다(1인용 로컬 앱).
+화면: 의안 검색(M1) / 개정 이력(M2) / 설정(키, LLM 전송 고지, 공급사).
+검색·이력 요청은 request_lock으로 하나씩 처리하고, DB 쓰기는 각 기능이 app.db_lock으로 짧게 잠근다(1인용 로컬 앱).
 """
 
 from __future__ import annotations
 
-import io
 import tempfile
+import threading
 from pathlib import Path
 
 from fastapi import FastAPI, Form, Query, Request
@@ -27,10 +27,29 @@ def _int(v: str | None) -> int | None:
     return int(v) if v not in (None, "") else None
 
 
+def _download(rows: list[dict], columns, fmt: str, title: str, footer: list[str], stem: str) -> Response:
+    from ..core import output
+
+    media = {"md": "text/markdown", "csv": "text/csv", "html": "text/html",
+             "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}[fmt]
+    if fmt == "docx":
+        with tempfile.TemporaryDirectory() as d:
+            p = output.export(rows, columns, "docx", Path(d) / "out.docx", title=title, footer=footer)
+            data = Path(p).read_bytes()
+    else:
+        text = output.export(rows, columns, fmt, None, title=title, footer=footer)
+        data = (("\ufeff" if fmt == "csv" else "") + text).encode("utf-8")
+    return Response(data, media_type=media,
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{stem}.{fmt}"})
+
+
 def create_app(lawscope_app: App | None = None) -> FastAPI:
     core = lawscope_app or make_app()
     env = Environment(loader=FileSystemLoader(str(TEMPLATES)), autoescape=select_autoescape(["html"]))
     api = FastAPI(title="LawScope", docs_url=None, redoc_url=None)
+    # 검색·이력 요청은 한 번에 하나씩 처리한다. db_lock을 요청 전체에 걸면 안 된다:
+    # 요청 안에서 띄운 작업 스레드(조문 수집, LLM 요약)가 db_lock을 기다리다 교착된다.
+    request_lock = threading.Lock()
 
     def render(name: str, **ctx) -> HTMLResponse:
         provider = core.config.get("llm.provider")
@@ -55,7 +74,7 @@ def create_app(lawscope_app: App | None = None) -> FastAPI:
         result, error = None, None
         if q.strip():
             try:
-                with core.db_lock:
+                with request_lock:
                     result = run_search(q.strip(), from_term, to_term, from_date, to_date, top, status, kind, summary)
             except ValueError as e:
                 error = str(e)
@@ -70,23 +89,52 @@ def create_app(lawscope_app: App | None = None) -> FastAPI:
                top: str = "20", status: list[str] = Query(default=[]), kind: list[str] = Query(default=[]),
                summary: str = ""):
         from ..bills.search import COLUMNS
-        from ..core import output
 
-        with core.db_lock:
+        with request_lock:
             res = run_search(q, from_term, to_term, from_date, to_date, top, status, kind, summary)
         rows = [r.as_display() for r in res.rows]
-        title = f"의안 검색: {q}"
-        media = {"md": "text/markdown", "csv": "text/csv", "html": "text/html",
-                 "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}[fmt]
-        if fmt == "docx":
-            with tempfile.TemporaryDirectory() as d:
-                p = output.export(rows, COLUMNS, "docx", Path(d) / "out.docx", title=title, footer=res.footer())
-                data = Path(p).read_bytes()
-        else:
-            text = output.export(rows, COLUMNS, fmt, None, title=title, footer=res.footer())
-            data = (("﻿" if fmt == "csv" else "") + text).encode("utf-8")
-        return Response(data, media_type=media,
-                        headers={"Content-Disposition": f"attachment; filename*=UTF-8''lawscope_bills.{fmt}"})
+        return _download(rows, COLUMNS, fmt, f"의안 검색: {q}", res.footer(), "lawscope_bills")
+
+    def run_history(law, article, keyword, around, reverse, pred, explain):
+        from ..history.trace import trace
+
+        return trace(core, law, article=article or None, keyword=keyword or None, around=_int(around),
+                     reverse=bool(reverse), with_predecessors=bool(pred), explain=bool(explain))
+
+    @api.get("/history", response_class=HTMLResponse)
+    def history(request: Request, law: str = "", article: str = "", keyword: str = "", around: str = "",
+                reverse: str = "", pred: str = "", explain: str = ""):
+        from ..history.diff import render_html
+        from ..history.trace import HistoryError
+
+        form = dict(law=law, article=article, keyword=keyword, around=around, reverse=reverse,
+                    pred=pred if law else "1", explain=explain)
+        result, error, events = None, None, []
+        if law.strip():
+            try:
+                with request_lock:
+                    result = run_history(law.strip(), article.strip(), keyword.strip(), around, reverse, pred, explain)
+                events = result.keyword_events()
+            except HistoryError as e:
+                error = str(e)
+            except Exception as e:
+                error = f"{type(e).__name__}: {e}"
+        env.globals["diff_html"] = render_html
+        return render("history.html", form=form, result=result, error=error, events=events,
+                      export_qs=str(request.url.query))
+
+    @api.get("/history/export")
+    def history_export(fmt: str, law: str, article: str = "", keyword: str = "", around: str = "",
+                       reverse: str = "", pred: str = "", explain: str = ""):
+        from ..core import output
+        from ..history.trace import COLUMNS
+
+        with request_lock:
+            res = run_history(law, article, keyword, around, reverse, pred, explain)
+        rows = res.rows()
+        title = f"개정 이력: {res.query_desc}"
+        footer = res.header() + [f"키워드 등장 횟수 변화: {x}" for x in res.keyword_events()] + res.footer()
+        return _download(rows, COLUMNS, fmt, title, footer, "lawscope_history")
 
     @api.get("/settings", response_class=HTMLResponse)
     def settings(msg: str = ""):

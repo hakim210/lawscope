@@ -59,7 +59,9 @@ def test_proposer_display():
     old = {"proposer_kind": "의원", "rep_proposer": "김용환", "proposer_text": "김용환의원 외 216인", "co_proposer_count": 0}
     assert proposer_display(old) == "김용환 (공동발의자 없음, 찬성자 216인)"
     assert proposer_display({**old, "proposer_text": "조세형의원등 2인 외 68인", "co_proposer_count": 1}) == "김용환 외 1인 (찬성자 68인)"
-    assert proposer_display({**base, "proposer_kind": "위원장", "proposer_text": "행정안전위원장"}) == "행정안전위원장(위원회 대안)"
+    chair = {**base, "proposer_kind": "위원장", "proposer_text": "행정안전위원장"}
+    assert proposer_display({**chair, "name": "공직선거법 일부개정법률안(대안)"}) == "행정안전위원장(위원회 대안)"
+    assert proposer_display({**chair, "name": "공직선거및선거부정방지법 일부개정법률안"}) == "행정안전위원장(위원회안)"
 
 
 def test_numbers_check():
@@ -150,5 +152,33 @@ def test_eval_m1(mini_app, tmp_path):
     m1 = res[0]
     assert m1.measured["정답 수"] == 3 and m1.measured["상위20 중 찾은 건수"] == 2
     assert m1.measured["관련 없는 건수"] == 0 and m1.verdict == "목표 이내"
-    assert "마일스톤 4" in res[1].note
+    assert res[1].module == "M2" and "법제처" in res[1].note  # 테스트 앱에는 법제처 인증값이 없음
     assert write_report(res, tmp_path / "out").exists()
+
+
+def test_web_search_with_parallel_summaries_does_not_deadlock(mini_app):
+    """웹 요청 처리 중 요약 스레드가 db_lock(=llm_lock)을 쓰므로, 요청 전체를 db_lock으로 잠그면 교착된다(회귀 방지)."""
+    import threading
+
+    from fastapi.testclient import TestClient
+
+    from lawscope.core.llm_client import ProviderReply
+    from lawscope.web.app import create_app
+
+    class Fake:
+        def __init__(self, key):
+            pass
+
+        def call(self, model, system, user, max_tokens):
+            return ProviderReply(text="여성 후보 추천 의무를 정비함.", input_tokens=10, output_tokens=5, stop_reason="end_turn")
+
+    mini_app.llm.factories = {p: Fake for p in ("anthropic", "openai", "gemini")}
+    mini_app.llm.key_getter = lambda name: "test-key"
+    mini_app.llm.acknowledge_notice()
+    c = TestClient(create_app(mini_app))
+    out = {}
+    t = threading.Thread(target=lambda: out.update(r=c.get("/", params={"q": "여성 비례대표", "summary": "1"})), daemon=True)
+    t.start()
+    t.join(30)
+    assert not t.is_alive(), "웹 검색이 30초 안에 끝나지 않음(교착 의심)"
+    assert out["r"].status_code == 200 and "여성 후보 추천 의무를 정비함." in out["r"].text

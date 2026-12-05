@@ -6,7 +6,8 @@
   3) ALLBILLV2 → 공포일·공포번호·PROC_STAGE_CD (BILL_ID 중복 제거)
   4) TVBPMCONFINFO(17대~) → 소위 심사
   5) BPMBILLSUMMARY(의안당 1회, 병렬) → 제안이유 원문
-  6) 대안(위원장 제안, 의안명 '(대안)') → BILL_ID_REF로 반영 폐기된 원안 연결
+  6) 위원장 제안 의안 → BILL_ID_REF로 반영 폐기된 원안 연결
+     (대안인데 의안명에 '(대안)'이 없는 경우가 있음. 예: 172169 정치개혁특별위원장 제안)
   7) 제안이유 색인(하이브리드 검색)
 끝난 대수(현재 대수 이전)는 캐시를 계속 쓰고, 현재 대수는 목록을 max_age마다 새로 받는다.
 """
@@ -175,7 +176,7 @@ def sync_age(app, age: int, report: SyncReport, *, log: Callable[[str], None], s
     # 6) 대안 ↔ 반영 폐기 원안
     if alt_links:
         alts = conn.execute(
-            "SELECT bill_id FROM bills WHERE age=? AND proposer_kind='위원장' AND name LIKE '%(대안)%'", (age,)).fetchall()
+            "SELECT bill_id FROM bills WHERE age=? AND proposer_kind='위원장'", (age,)).fetchall()
         links = 0
         for n_alt, (alt_id,) in enumerate(alts, 1):
             progress(f"{age}대 대안 연결", n_alt, len(alts))

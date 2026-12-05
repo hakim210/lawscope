@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% set active = 'history' %}
+{% block title %}개정 이력 · LawScope{% endblock %}
+{% block content %}
+<form class="search" method="get" action="/history">
+  <div class="row">
+    <input class="q" type="text" name="law" value="{{ form.law }}" placeholder="법령명 (예: 공직선거법)" autofocus>
+    <button type="submit">조회</button>
+  </div>
+  <div class="row">
+    <fieldset><legend>조 번호 (선택)</legend><input type="text" name="article" value="{{ form.article }}" placeholder="제9조, 제10조의2" style="width:130px"></fieldset>
+    <fieldset><legend>키워드 (선택, 쉼표로 여러 개)</legend><input type="text" name="keyword" value="{{ form.keyword }}" placeholder="투표구선거관리위원회" style="width:240px"></fieldset>
+    <fieldset><legend>대략의 시점</legend><input type="number" name="around" value="{{ form.around }}" placeholder="2020" style="width:90px">년 무렵</fieldset>
+    <fieldset><legend>보기</legend>
+      <label><input type="checkbox" name="reverse" value="1" {{ 'checked' if form.reverse }}> 최신 회차부터(역추적)</label>
+      <label><input type="checkbox" name="pred" value="1" {{ 'checked' if form.pred }}> 선행법 포함</label>
+      <label><input type="checkbox" name="explain" value="1" {{ 'checked' if form.explain }}> 변경 설명(LLM){% if not llm_ready %} (키 없음){% endif %}</label>
+    </fieldset>
+  </div>
+  <div class="meta" style="margin:0">조 번호도 키워드도 없으면 연혁 전체(회차별 가결 의안)를 보여 줍니다. 처음 조회하는 법령은 회차별 본문을 받느라 1분 안팎 걸릴 수 있습니다.</div>
+</form>
+
+{% if error %}<p class="error">오류: {{ error }}</p>{% endif %}
+
+{% if result %}
+  <div class="meta">
+    {{ result.timeline|length }}개 회차 · {{ result.mode }} · {{ '%.1f'|format(result.elapsed_s) }}초
+    · 내보내기: <a href="/history/export?fmt=csv&{{ export_qs }}">CSV</a> · <a href="/history/export?fmt=md&{{ export_qs }}">Markdown</a>
+    · <a href="/history/export?fmt=docx&{{ export_qs }}">Word</a> · <a href="/history/export?fmt=html&{{ export_qs }}">HTML</a>
+  </div>
+  {% for c in result.coverage %}<div class="banner">{{ c }}</div>{% endfor %}
+  {% for w in result.warnings %}<div class="banner">{{ w }}</div>{% endfor %}
+  {% if events %}
+  <div class="entry"><h3>키워드 등장 횟수가 크게 바뀐 회차</h3><ul class="events">{% for x in events %}<li>{{ x }}</li>{% endfor %}</ul></div>
+  {% endif %}
+  {% for e in result.timeline %}{% set d = e.as_display() %}
+  <div class="entry">
+    <h3>{{ d.prom_date }} · 법률 {{ d.prom_no }} · {{ d.rev_kind }} <span class="meta">({{ d.law_name }}, 시행 {{ d.eff_date }})</span></h3>
+    <div class="kv">
+      <div>가결 의안</div><div>{% if e.match.bills %}{% for b in e.match.bills %}<div>{% if e.match.candidate %}<span class="note">후보</span> {% endif %}<a href="{{ b.link }}" target="_blank" rel="noopener">{{ b.bill_no }}</a> {{ b.name }} <span class="meta">({{ b.proposer or '' }}, 의결 {{ b.plenary_date or '미확인' }})</span></div>{% endfor %}{% else %}{{ d.bills }}{% endif %}
+        <div class="meta">{{ d.match_basis }}</div></div>
+      <div>대안반영폐기 의안</div><div>{% if e.absorbed %}{% for b in e.absorbed %}<div><a href="{{ b.link }}" target="_blank" rel="noopener">{{ b.bill_no }}</a> {{ b.name }} <span class="meta">{{ b.proposer or '' }}</span></div>{% endfor %}{% else %}{{ e.absorbed_note or '없음' }}{% endif %}</div>
+      {% if e.version.rev_kind == '타법개정' %}<div>타법개정 연결</div><div>{{ d.other_law }}</div>{% endif %}
+      {% if e.replacements %}<div>바뀐 표현</div><div>{% for a, b, n in e.replacements %}<div>‘{{ a }}’ → ‘{{ b }}’ <span class="meta">({{ n }}곳)</span></div>{% endfor %}</div>{% endif %}
+      {% if e.moves %}<div>이동·분리·통합(후보)</div><div>{% for m in e.moves %}<div>{{ m.display() }}</div>{% endfor %}</div>{% endif %}
+      {% if e.explanation.value or e.explanation.status.value != '해당 없음' %}<div>변경 내용 설명</div><div>{% if e.explanation.value %}{{ e.explanation.value }}{% if e.explanation.note %}<div class="note">{{ e.explanation.note }}</div>{% endif %}{% else %}<span class="meta">{{ e.explanation.display() }}</span>{% endif %}
+        {% if e.evidence %}<details><summary>설명 근거(원문)</summary>{% for ev in e.evidence %}<div class="meta">“{{ ev }}”</div>{% endfor %}</details>{% endif %}</div>{% endif %}
+    </div>
+    {% if e.changes %}
+    <details {{ 'open' if e.changes|length <= 3 }}><summary>변경 조문 {{ e.changes|length }}개{% if e.baseline %} (첫 수록 회차){% endif %}</summary>
+      {% for c in e.changes %}
+        <div style="margin-top:6px"><b>{{ c.label() }}</b> <span class="meta">[{{ c.change_type }}]</span></div>
+        <div class="diff">{{ diff_html(c.segments)|safe }}</div>
+      {% endfor %}
+    </details>
+    {% endif %}
+  </div>
+  {% endfor %}
+  <footer>{% for line in result.footer() %}<div>{{ line }}</div>{% endfor %}</footer>
+{% endif %}
+{% endblock %}

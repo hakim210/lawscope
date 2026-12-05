@@ -102,13 +102,14 @@ class MolegClient:
         return out
 
     # ---- 연혁 ----
-    def list_versions(self, law_id: str) -> list[LawVersion]:
+    def list_versions(self, law_id: str, *, max_age_s: float | None = None) -> list[LawVersion]:
         """target=eflaw + LID + nw=1,2,3 전체 페이지. 시행일 단위 행을 법령일련번호(MST)로 묶는다."""
         page = 1
         rows: list[tuple[dict, Source]] = []
         while True:
             data, src = self._get("lawSearch.do", {"target": "eflaw", "LID": law_id, "nw": "1,2,3",
-                                                   "display": 100, "page": page, "sort": "efasc"})
+                                                   "display": 100, "page": page, "sort": "efasc"},
+                                 max_age_s=max_age_s)
             body = data.get("LawSearch", {})
             batch = as_list(body.get("law"))
             rows.extend((r, src) for r in batch)
@@ -150,6 +151,15 @@ class MolegClient:
             raise MolegError(f"본문 응답에 '법령' 키가 없습니다: {str(data)[:200]}")
         return law, src
 
+    def search_law_ids(self, name: str) -> list[dict]:
+        """폐지된 법률까지 이름으로 찾는다(target=eflaw, nw=1 연혁 포함). 이름이 정확히 같은 것만, 법령ID별 1건."""
+        data, _ = self._get("lawSearch.do", {"target": "eflaw", "query": name, "nw": "1,2,3", "display": 100})
+        out: dict[str, dict] = {}
+        for r in as_list(data.get("LawSearch", {}).get("law")):
+            if r.get("법령명한글") == name and r.get("법령ID"):
+                out.setdefault(r["법령ID"], {"law_id": r["법령ID"], "name": name, "kind": r.get("법령구분명")})
+        return list(out.values())
+
     def article_history(self, law_id: str, jo: str) -> tuple[list[dict], Source]:
         """lawService.do?target=lsJoHstInf: 조문별 변경 이력(후보 회차 선별용 — 확정은 본문 diff로)."""
         data, src = self._get("lawService.do", {"target": "lsJoHstInf", "ID": law_id, "JO": jo, "display": 100})
@@ -173,6 +183,15 @@ class MolegClient:
         return data.get("OldAndNewService", data), src
 
 
+def _txt(x: Any) -> str:
+    """법제처 본문의 내용 필드는 문자열 또는 (중첩) 배열로 온다 → 줄바꿈으로 이은 문자열."""
+    if x is None:
+        return ""
+    if isinstance(x, list):
+        return "\n".join(t for t in (_txt(i) for i in x) if t)
+    return str(x)
+
+
 def parse_articles(law: dict, law_id: str | None = None, mst: str | None = None) -> list[Article]:
     """본문 JSON('법령') → Article 목록. 필드가 버전마다 다를 수 있어 모두 선택적으로 읽는다."""
     info = law.get("기본정보", {}) or {}
@@ -187,15 +206,22 @@ def parse_articles(law: dict, law_id: str | None = None, mst: str | None = None)
         paras = []
         for p in as_list(u.get("항")):
             items = []
-            for h in as_list(p.get("호")):
-                subs = [Item(no=m.get("목번호"), text=m.get("목내용") or "") for m in as_list(h.get("목"))]
-                items.append(Item(no=h.get("호번호"), text=h.get("호내용") or "", subitems=subs))
-            paras.append(Paragraph(no=p.get("항번호"), text=p.get("항내용") or "", items=items))
+            for h in (as_list(p.get("호")) if isinstance(p, dict) else []):
+                if not isinstance(h, dict):
+                    items.append(Item(text=_txt(h)))
+                    continue
+                subs = [Item(no=m.get("목번호"), text=_txt(m.get("목내용"))) if isinstance(m, dict) else Item(text=_txt(m))
+                        for m in as_list(h.get("목"))]
+                items.append(Item(no=h.get("호번호"), text=_txt(h.get("호내용")), subitems=subs))
+            if not isinstance(p, dict):
+                paras.append(Paragraph(text=_txt(p)))
+                continue
+            paras.append(Paragraph(no=p.get("항번호"), text=_txt(p.get("항내용")), items=items))
         moved_from = blank_to_none(u.get("조문이동이전"))
         moved_to = blank_to_none(u.get("조문이동이후"))
         out.append(Article(
             law_id=law_id, mst=mst or key, jo_code=code, article_no=no, branch_no=branch,
-            kind=u.get("조문여부"), title=blank_to_none(u.get("조문제목")), text=u.get("조문내용") or "",
+            kind=u.get("조문여부"), title=blank_to_none(u.get("조문제목")), text=_txt(u.get("조문내용")),
             paragraphs=paras,
             moved_from=Field.ok(moved_from) if moved_from and moved_from != "000000" else Field.missing(),
             moved_to=Field.ok(moved_to) if moved_to and moved_to != "000000" else Field.missing(),
@@ -224,3 +250,28 @@ def amending_law_from_version(law: dict) -> Field[str]:
         if m and m.group(2).lstrip("0") == prom_no:
             return Field.ok(m.group(1).strip())
     return Field.missing(note="부칙 머리말에서 개정 법률명을 찾지 못함")
+
+
+_ABOLISH = re.compile(r"(?:폐지법률|다른\s*법률의\s*폐지)[^)]*\)\s*(.+?)(?:은|는)\s*(?:이를\s*)?폐지한다")
+
+
+def abolished_law_names(law: dict) -> list[str]:
+    """제정·전부개정 버전의 부칙에서 '…법ㆍ…법 및 …법은 이를 폐지한다'에 나온 법률명을 원문 그대로 뽑는다."""
+    info = law.get("기본정보", {}) or {}
+    prom_no = str(info.get("공포번호") or "").lstrip("0")
+    names: list[str] = []
+    for unit in as_list((law.get("부칙") or {}).get("부칙단위")):
+        text = _txt(unit.get("부칙내용"))
+        head = text.split("\n", 1)[0]
+        m_no = re.search(r"제\s*(\d+)\s*호", head)
+        if prom_no and m_no and m_no.group(1).lstrip("0") != prom_no:
+            continue  # 이 버전의 부칙만 본다
+        for line in text.split("\n"):
+            m = _ABOLISH.search(line)
+            if not m:
+                continue
+            for part in re.split(r"\s*(?:ㆍ|·|,|및)\s*", m.group(1)):
+                part = part.strip()
+                if part.endswith(("법", "법률")) and part not in names:
+                    names.append(part)
+    return names

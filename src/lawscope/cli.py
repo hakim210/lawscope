@@ -334,10 +334,56 @@ def web(port: int = typer.Option(8765, help="포트"), no_browser: bool = typer.
     uvicorn.run(create_app(), host="127.0.0.1", port=port, log_level="warning")
 
 
-@app.command()
-def history():
-    """(마일스톤 4) 법 조항 개정 역사."""
-    console.print("개정 이력(M2)은 마일스톤 4에서 구현됩니다.")
+history_app = typer.Typer(help="M2 법 조항 개정 이력", no_args_is_help=True)
+app.add_typer(history_app, name="history")
+
+TERMINAL_HISTORY_COLS = [("prom_date", "공포일"), ("prom_no", "공포번호"), ("rev_kind", "제개정"), ("law_name", "법령명"),
+                         ("bills", "가결 의안"), ("changed", "변경 조문"), ("replacements", "바뀐 표현")]
+
+
+@history_app.command("trace")
+def history_trace(
+    law: str = typer.Argument(..., help="법령명(예: 공직선거법)"),
+    article: str = typer.Option(None, "--article", "-a", help="조 번호(예: 제9조, 제10조의2)"),
+    keyword: str = typer.Option(None, "--keyword", "-k", help="키워드(쉼표로 여러 개, 예: 투표구선거관리위원회)"),
+    around: int = typer.Option(None, "--around", help="대략의 시점(연도, 예: 2020)"),
+    reverse: bool = typer.Option(False, "--reverse", help="역추적: 최신 회차부터 표시"),
+    no_predecessors: bool = typer.Option(False, "--no-predecessors", help="선행법(예: 국회의원선거법) 제외"),
+    explain: bool = typer.Option(False, "--explain", help="회차별 변경 내용 설명(LLM) 추가"),
+    fmt: str = typer.Option("terminal", "--format", help="terminal | md | csv | html | docx"),
+    out: str = typer.Option(None, "--out", help="저장 파일 경로"),
+):
+    """법령의 개정 회차를 시간순으로 보여 준다. 조항·키워드를 주면 바뀐 회차와 신구 대비, 가결 의안을 찾는다."""
+    from pathlib import Path
+
+    from .core import output
+    from .history.trace import COLUMNS, HistoryError, trace
+
+    a = make_app()
+    try:
+        with _progress_bars() as prog:
+            res = trace(a, law, article=article, keyword=keyword, around=around, reverse=reverse,
+                        with_predecessors=not no_predecessors, explain=explain, progress=prog)
+    except HistoryError as e:
+        console.print(f"[red]{e}[/red]")
+        raise typer.Exit(1)
+    title = f"개정 이력: {res.query_desc}"
+    head = res.header()
+    events = res.keyword_events()
+    footer = head + ([f"키워드 등장 횟수 변화: {x}" for x in events]) + res.footer()
+    path = Path(out) if out else None
+    if fmt == "terminal" and path is None:
+        for h in head:
+            console.print(f"[yellow]{h}[/yellow]")
+        if events:
+            console.print("[bold]키워드 등장 횟수가 크게 바뀐 회차[/bold]")
+            for x in events:
+                console.print(f"  {x}")
+        output.export(res.rows(), TERMINAL_HISTORY_COLS, "terminal", title=title, footer=res.footer())
+        console.print("[dim]신구 조문 대비·설명 전체는 --format md|html|docx --out 파일로 저장해 보세요.[/dim]")
+    else:
+        written = output.export(res.rows(), COLUMNS, fmt if fmt != "terminal" else "md", path, title=title, footer=footer)
+        console.print(f"저장: {written}" if path else written)
 
 
 if __name__ == "__main__":
