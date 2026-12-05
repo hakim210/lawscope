@@ -137,4 +137,4 @@ eval                 M3: 정답 조문 중 찾은 비율, 조·항·호 번호 �
 
 - `dist/LawScope_Windows.zip`(1.07GB)·`LawScope_Mac.tar.gz`(1.09GB)를 M3 포함으로 다시 만듦. 새 꾸러미는 전송 고지 미확인 상태로 시작(빌드가 고지 기록·해외 캐시·LLM 캐시를 지움)
 - Windows 꾸러미 시험(키는 임시 .env, 고지는 시험 사본에서만 확인): `foreign search "선거관리기관의 장의 임기" --countries jp` → 公職選挙法 第5条の2, 캐시 없이 2분 31초(CPU, ONNX). 5개국은 처음 5~10분 예상
-
+- 2026-12-05 꾸러미 재생성: 숫자 대조 규칙 수정(10 이하 낱말·한자 수, 서수) 반영. Windows 1.07GB, Mac 1.09GB
